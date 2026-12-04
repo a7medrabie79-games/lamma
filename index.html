@@ -7,38 +7,58 @@
 :root{--bg:#f0f2f5;--card:#fff;--line:#dadde1;--tx:#050505;--mut:#65676b;--blue:#1877f2;--bl2:#e7f3ff;--red:#e41e3f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
-#app{max-width:600px;margin:0 auto;min-height:100vh;background:var(--bg)}
+#app{max-width:600px;margin:0 auto;min-height:100vh}
 .top{position:sticky;top:0;z-index:9;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.bar{display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
-.logo{font-size:26px;font-weight:800;color:var(--blue);margin:0}
-.tabs{display:flex}.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:8px 0 6px;font:inherit;font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
-.tabs button i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.7}.tabs button.on{color:var(--blue);border-color:var(--blue)}.tabs button.on i{filter:none;opacity:1}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px}
+.logo{font-size:25px;font-weight:800;color:var(--blue);margin:0}
+.tabs{display:flex}.tabs button{flex:1;position:relative;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);padding:7px 0 5px;font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px}
+.tabs button i{font-style:normal;font-size:21px;filter:grayscale(1);opacity:.65}.tabs button.on{color:var(--blue);border-color:var(--blue)}.tabs button.on i{filter:none;opacity:1}
+.badge{position:absolute;top:2px;right:50%;margin-right:-22px;background:var(--red);color:#fff;border-radius:10px;font-size:11px;min-width:18px;padding:0 5px;line-height:18px;font-weight:700}
 button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 16px;background:var(--blue);color:#fff;font-weight:700}
 button.g{background:none;color:var(--mut);font-weight:600;padding:6px 10px}button.o{background:var(--bl2);color:var(--blue)}button.s{background:#e4e6eb;color:var(--tx)}
 button:disabled{opacity:.5}
 input,textarea{width:100%;font:inherit;background:#f0f2f5;border:1px solid transparent;color:var(--tx);border-radius:20px;padding:10px 14px;margin:5px 0;outline:none}
-input:focus,textarea:focus{border-color:var(--blue)}textarea{border-radius:12px;resize:none;min-height:70px;background:#f0f2f5}
-.box{padding:16px;background:var(--card);margin-bottom:8px}
-.card{background:var(--card);margin:8px 0;box-shadow:0 1px 2px rgba(0,0,0,.12);border-radius:0}
+input:focus,textarea:focus{border-color:var(--blue)}textarea{border-radius:12px;resize:none;min-height:70px}
+.box{padding:16px;background:var(--card)}
+.card{background:var(--card);margin:8px 0;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 @media(min-width:600px){.card{border-radius:10px}}
 .pad{padding:12px 14px}.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}
-.av{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:18px}
-.av.b{width:84px;height:84px;font-size:34px;border:4px solid #fff}
-.nm{font-weight:700}.un{color:var(--mut);font-size:13px}
+.av{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:18px;overflow:hidden;background-size:cover;background-position:center}
+.av.b{width:96px;height:96px;font-size:38px;border:4px solid #fff}.av.sm{width:32px;height:32px;font-size:14px}
+.nm{font-weight:700}.un{color:var(--mut);font-size:13px}a.l{cursor:pointer}
 .ct{padding:0 14px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:16px}
 .pimg{width:100%;max-height:520px;object-fit:cover;display:block;background:#ddd}
+.shr{margin:0 14px 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.shr .ct{padding-top:6px}
 .stat{display:flex;justify-content:space-between;padding:8px 14px;color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
-.acts{display:flex;padding:2px 6px}.acts button{flex:1;background:none;color:var(--mut);font-weight:600;padding:9px 4px;border-radius:6px}
-.acts button:active{background:#f0f2f5}.acts button.on{color:var(--blue)}
-.cm{display:flex;gap:8px;padding:5px 14px}.cm .bb{background:#f0f2f5;border-radius:16px;padding:7px 12px}.cm .av{width:32px;height:32px;font-size:14px}
+.acts{display:flex;padding:2px 6px;position:relative}.acts button{flex:1;background:none;color:var(--mut);font-weight:600;padding:9px 2px;border-radius:6px;font-size:14px}
+.acts button:active{background:#f0f2f5}
+.rx{position:absolute;bottom:46px;right:6px;background:#fff;border-radius:30px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:6px 8px;display:flex;gap:4px;z-index:5}
+.rx span{font-size:30px;padding:2px 4px;cursor:pointer;display:inline-block}.rx span:active{transform:scale(1.3)}
+.cm{display:flex;gap:8px;padding:4px 14px;align-items:flex-start}.cm.rp{padding-right:52px}.cm .bb{background:#f0f2f5;border-radius:16px;padding:7px 12px}
+.cm .mt{font-size:12px;color:var(--mut);padding:2px 4px}.cm .mt b{cursor:pointer;margin-left:10px}
 .err{color:var(--red);min-height:20px;font-size:14px}.mut{color:var(--mut)}
 .empty{text-align:center;color:var(--mut);padding:40px 16px}
-.cover{height:110px;background:linear-gradient(135deg,#1877f2,#0b3d91)}
+.cover{height:150px;background:linear-gradient(135deg,#1877f2,#0b3d91);background-size:cover;background-position:center}
 .score{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0}
 .score input{width:56px;text-align:center;font-size:22px;font-weight:800;border-radius:10px;padding:8px 0}
 .team{flex:1;text-align:center;font-weight:700}.pill{display:inline-block;background:var(--bl2);color:var(--blue);border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700}
 .lb{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.rk{width:28px;text-align:center;font-weight:800;font-size:18px}
-.prev{position:relative;margin:0 14px 8px}.prev img{width:100%;max-height:260px;object-fit:cover;border-radius:10px}.prev button{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:4px 10px}
+.prev{position:relative;margin:8px 0}.prev img{width:100%;max-height:260px;object-fit:cover;border-radius:10px}.prev button{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:4px 10px}
+.stories{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#fff;margin:0 0 8px}
+.st{flex:none;width:92px;height:150px;border-radius:12px;position:relative;overflow:hidden;background:#ccc center/cover;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
+.st .nn{color:#fff;font-size:12px;font-weight:700;padding:16px 4px 6px;width:100%;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.st .rg{position:absolute;top:6px;right:6px;border:3px solid var(--blue);border-radius:50%}
+.st.add{background:#fff;border:1px solid var(--line);flex-direction:column;justify-content:center;gap:6px;align-items:center}.st.add b{background:var(--blue);color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:600px;border-radius:16px 16px 0 0;padding:14px;max-height:92vh;overflow:auto}
+.sheet.full{border-radius:16px;margin:auto}
+.sv{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}.sv img{max-width:100%;max-height:100%}
+.sv .hd{position:absolute;top:0;left:0;right:0;padding:14px;color:#fff;display:flex;justify-content:space-between;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.sv .bars{position:absolute;top:6px;left:8px;right:8px;display:flex;gap:3px}.sv .bars i{flex:1;height:3px;background:rgba(255,255,255,.4);border-radius:2px}.sv .bars i.d{background:#fff}
+.ntf{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center;cursor:pointer;background:#fff}.ntf.un2{background:var(--bl2)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}
+.ptabs{display:flex;border-top:1px solid var(--line);margin-top:12px}.ptabs div{flex:1;text-align:center;padding:10px;color:var(--mut);font-weight:700;cursor:pointer}.ptabs .on{color:var(--blue);border-bottom:3px solid var(--blue)}
+.fake{background:#f0f2f5;border-radius:22px;padding:10px 14px;color:var(--mut);flex:1;cursor:pointer}
 </style></head><body><div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -46,19 +66,28 @@ const SUPABASE_URL="https://ypcmihjjekwfcmxjtavj.supabase.co",SUPABASE_KEY="sb_p
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me=null,tab='all',view='feed',viewUser=null,pendingImg=null;
+let me=null,tab='all',view='feed',viewUser=null,viewPost=null,pendingImg=null,blocked=new Set(),feedLimit=20,deferred=null,unread=0,ptab='posts',replyTo={};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+const RX={like:['👍','أعجبني','#1877f2'],love:['❤️','أحببته','#e41e3f'],haha:['😂','هاهاها','#f7b125'],wow:['😮','واو','#f7b125'],sad:['😢','أحزنني','#f7b125'],angry:['😡','أغضبني','#e9710f']};
 const COLORS=['#1877f2','#e4405f','#2e7d32','#f57c00','#6a1b9a','#00838f','#c62828','#455a64'];
 const col=s=>COLORS[[...String(s)].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
 const ago=t=>{const s=(Date.now()-new Date(t))/1000;if(s<60)return'الآن';if(s<3600)return Math.floor(s/60)+' د';if(s<86400)return Math.floor(s/3600)+' س';return Math.floor(s/86400)+' يوم'};
-const av=(p,c='')=>`<div class="av ${c}" style="background:${col(p.username||'x')}">${esc((p.display_name||p.username||'?').trim().charAt(0))}</div>`;
 const safeImg=u=>u&&u.startsWith(SUPABASE_URL+'/storage/')?esc(u):'';
+const av=(p,c='')=>{const im=safeImg(p.avatar_url);return `<div class="av ${c}" style="background-color:${col(p.username||'x')};${im?`background-image:url('${im}')`:''}">${im?'':esc((p.display_name||p.username||'?').trim().charAt(0))}</div>`};
+function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#050505;color:#fff;padding:10px 18px;border-radius:20px;z-index:99;font-size:14px;max-width:90%';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function modal(html,full){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${full?'full':''}">${html}</div>`;o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return o}
 async function init(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session)return authView('in');
   const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).single();
   if(!data){await sb.auth.signOut();return authView('in')}
-  me=data;go('feed');
+  me=data;await loadBlocks();
+  const pid=new URLSearchParams(location.search).get('p');
+  if(pid){viewPost=+pid;go('post')}else go('feed');
+  pollUnread();setInterval(pollUnread,40000);
 }
+async function loadBlocks(){const {data}=await sb.from('blocks').select('blocked').eq('blocker',me.id);blocked=new Set((data||[]).map(x=>x.blocked))}
+async function pollUnread(){if(!me)return;const {count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);unread=count||0;const b=document.getElementById('nb');if(b){b.textContent=unread;b.style.display=unread?'':'none'}}
 function authView(mode,msg=''){
   const up=mode==='up';
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">لمّة الزمالك</h1>
@@ -83,55 +112,141 @@ function authView(mode,msg=''){
     init();
   };
 }
-const TABS=[['feed','🏠','الرئيسية'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['me','👤','أنا']];
+const TABS=[['feed','🏠','الرئيسية'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['notif','🔔','إشعارات'],['me','👤','أنا']];
 function shell(inner){
   $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">لمّة الزمالك</h1><button class="g" id="rf">تحديث ⟳</button></div>
-  <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people'))?'on':''}"><i>${t[1]}</i>${t[2]}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
-  $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;go(b.dataset.v)});
+  <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people')||(view==='post'&&t[0]==='feed'))?'on':''}"><i>${t[1]}</i>${t[2]}${t[0]==='notif'?`<span class="badge" id="nb" style="${unread?'':'display:none'}">${unread}</span>`:''}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
+  $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);
 }
-function go(v){view=v;({feed:feedView,matches:matchesView,rank:rankView,people:peopleView,me:profileView,user:profileView})[v]()}
-async function postsHtml(q){
-  const {data,error}=await q;if(error)return `<div class="empty">${esc(error.message)}</div>`;
-  if(!data.length)return '<div class="empty">مفيش بوستات لسه. كن أول واحد!</div>';
-  return data.map(p=>{const liked=p.likes.some(l=>l.user_id===me.id);const pr=p.profiles;const nc=p.comments[0]?.count||0;const im=safeImg(p.image_url);
-  return `<div class="card" data-id="${p.id}"><div class="row pad"><a style="cursor:pointer" data-u="${pr.id}">${av(pr)}</a><div style="flex:1"><div class="nm">${esc(pr.display_name||pr.username)}</div><div class="un">@${esc(pr.username)} · ${ago(p.created_at)}</div></div>${p.user_id===me.id?`<button class="g" data-del="${p.id}">حذف</button>`:''}</div>
-  ${p.content?`<div class="ct">${esc(p.content)}</div>`:''}${im?`<img class="pimg" loading="lazy" src="${im}">`:''}
-  <div class="stat"><span>${p.likes.length?'👍❤️ '+p.likes.length:''}</span><span>${nc?nc+' تعليق':''}</span></div>
-  <div class="acts"><button data-like="${p.id}" class="${liked?'on':''}">${liked?'👍 أعجبني':'👍 إعجاب'}</button><button data-cm="${p.id}">💬 تعليق</button></div><div id="c${p.id}"></div></div>`}).join('');
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,me:profileView,user:profileView,post:postView})[v]()}
+const PSEL='id,username,display_name,avatar_url';
+const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),shared:posts!posts_shared_post_id_fkey(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
+function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
+function postCard(p){
+  const mineR=p.likes.find(l=>l.user_id===me.id);const pr=p.profiles;const nc=p.comments[0]?.count||0;const im=safeImg(p.image_url);
+  const sh=p.shared;const shHtml=sh?`<div class="shr"><div class="row pad" style="padding-bottom:0"><a class="l" data-u="${sh.profiles.id}">${av(sh.profiles,'sm')}</a><div><div class="nm">${esc(sh.profiles.display_name||sh.profiles.username)}</div><div class="un">${ago(sh.created_at)}</div></div></div>${sh.content?`<div class="ct">${esc(sh.content)}</div>`:''}${safeImg(sh.image_url)?`<img class="pimg" loading="lazy" src="${safeImg(sh.image_url)}">`:''}</div>`:(p.shared_post_id?'<div class="shr pad mut">البوست الأصلي اتحذف</div>':'');
+  return `<div class="card" data-id="${p.id}"><div class="row pad"><a class="l" data-u="${pr.id}">${av(pr)}</a><div style="flex:1"><div class="nm">${esc(pr.display_name||pr.username)}</div><div class="un">@${esc(pr.username)} · ${ago(p.created_at)}</div></div>${p.user_id===me.id?`<button class="g" data-del="${p.id}">حذف</button>`:`<button class="g" data-rep="${p.id}">🚩 إبلاغ</button>`}</div>
+  ${p.content?`<div class="ct">${esc(p.content)}</div>`:''}${shHtml}${im?`<img class="pimg" loading="lazy" src="${im}" data-zoom="${im}">`:''}
+  <div class="stat"><span>${rxSummary(p.likes)}</span><span class="cmcount" data-n="${nc}">${nc?nc+' تعليق':''}</span></div>
+  <div class="acts"><button data-like="${p.id}" style="${mineR?`color:${RX[mineR.kind][2]}`:''}">${mineR?RX[mineR.kind][0]+' '+RX[mineR.kind][1]:'👍 إعجاب'}</button><button data-cm="${p.id}">💬 تعليق</button><button data-share="${p.id}">↪️ مشاركة</button></div><div id="c${p.id}"></div></div>`;
 }
-const SEL='*,profiles!posts_user_id_fkey(id,username,display_name),likes(user_id),comments(count)';
-function bind(){
-  $.querySelectorAll('[data-u]').forEach(e=>e.onclick=()=>{viewUser=e.dataset.u;go('user')});
-  $.querySelectorAll('[data-like]').forEach(e=>e.onclick=async()=>{const id=+e.dataset.like;
-    if(e.classList.contains('on'))await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id);else await sb.from('likes').insert({post_id:id,user_id:me.id});go(view)});
-  $.querySelectorAll('[data-del]').forEach(e=>e.onclick=async()=>{if(confirm('تحذف البوست؟')){await sb.from('posts').delete().eq('id',+e.dataset.del);go(view)}});
-  $.querySelectorAll('[data-cm]').forEach(e=>e.onclick=()=>comments(+e.dataset.cm));
+async function postsHtml(q){
+  let {data,error}=await q;if(error)return `<div class="empty">${esc(error.message)}</div>`;
+  const full=data.length;data=data.filter(p=>!blocked.has(p.user_id));
+  if(!data.length)return '<div class="empty">مفيش بوستات لسه. كن أول واحد!</div>';
+  return data.map(postCard).join('')+(full>=feedLimit?'<div style="text-align:center;padding:12px"><button class="s" id="more">عرض أكثر</button></div>':'');
+}
+async function setReaction(id,kind){
+  const {data}=await sb.from('likes').select('kind').eq('post_id',id).eq('user_id',me.id).maybeSingle();
+  if(!data)await sb.from('likes').insert({post_id:id,user_id:me.id,kind});
+  else if(data.kind===kind)await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id);
+  else await sb.from('likes').update({kind}).eq('post_id',id).eq('user_id',me.id);
+  refreshPost(id);
+}
+async function refreshPost(id){
+  const el=document.querySelector(`.card[data-id="${id}"]`);if(!el)return;
+  const {data}=await sb.from('posts').select(SEL).eq('id',id).single();if(!data)return;
+  const open=document.getElementById('c'+id)?.innerHTML;
+  const t=document.createElement('div');t.innerHTML=postCard(data);const n=t.firstElementChild;el.replaceWith(n);bind(n);
+  if(open)comments(id);
+}
+function bind(root=$){
+  const q=s=>root.querySelectorAll(s);
+  q('[data-u]').forEach(e=>e.onclick=()=>{viewUser=e.dataset.u;ptab='posts';go('user')});
+  q('[data-zoom]').forEach(e=>e.onclick=()=>{const o=document.createElement('div');o.className='sv';o.innerHTML=`<img src="${e.dataset.zoom}">`;o.onclick=()=>o.remove();document.body.appendChild(o)});
+  q('[data-like]').forEach(e=>{const id=+e.dataset.like;let t=null,long=false;
+    const pick=()=>{long=true;const old=document.querySelector('.rx');if(old)old.remove();const r=document.createElement('div');r.className='rx';r.innerHTML=Object.keys(RX).map(k=>`<span data-k="${k}">${RX[k][0]}</span>`).join('');e.parentElement.appendChild(r);r.querySelectorAll('span').forEach(s=>s.onclick=ev=>{ev.stopPropagation();r.remove();setReaction(id,s.dataset.k)});setTimeout(()=>document.addEventListener('click',function f(){r.remove();document.removeEventListener('click',f)},{once:true}),50)};
+    e.onpointerdown=()=>{long=false;t=setTimeout(pick,450)};e.onpointerup=e.onpointerleave=()=>clearTimeout(t);e.oncontextmenu=ev=>{ev.preventDefault();pick()};
+    e.onclick=()=>{if(long){long=false;return}const has=e.textContent.indexOf('إعجاب')<0;setReaction(id,'like')}});
+  q('[data-del]').forEach(e=>e.onclick=async()=>{if(confirm('تحذف البوست؟')){await sb.from('posts').delete().eq('id',+e.dataset.del);if(view==='post'){go('feed')}else go(view)}});
+  q('[data-cm]').forEach(e=>e.onclick=()=>comments(+e.dataset.cm));
+  q('[data-share]').forEach(e=>e.onclick=()=>shareSheet(+e.dataset.share));
+  q('[data-rep]').forEach(e=>e.onclick=async()=>{const r=prompt('سبب البلاغ؟ (سبام، إساءة، محتوى غير لائق...)');if(!r||!r.trim())return;const {error}=await sb.from('reports').insert({post_id:+e.dataset.rep,reporter:me.id,reason:r.trim().slice(0,200)});toast(error?(/duplicate|unique/i.test(error.message)?'بلّغت عنه قبل كده':'حصل خطأ'):'وصل البلاغ، شكراً')});
+  const mo=root.querySelector&&root.querySelector('#more');if(mo)mo.onclick=()=>{feedLimit+=20;go(view)};
+}
+function shareSheet(id){
+  const url=location.origin+location.pathname+'?p='+id;
+  const o=modal(`<div class="nm" style="margin-bottom:8px">مشاركة البوست</div><button class="s" style="width:100%;margin:4px 0" id="s1">↪️ مشاركة على صفحتي</button><button class="s" style="width:100%;margin:4px 0" id="s2">🔗 نسخ / إرسال الرابط</button>`);
+  document.getElementById('s1').onclick=async()=>{o.remove();const {error}=await sb.from('posts').insert({user_id:me.id,content:'',shared_post_id:id});toast(error?error.message:'اتشارك على صفحتك')};
+  document.getElementById('s2').onclick=async()=>{o.remove();if(navigator.share){try{await navigator.share({url,title:'لمّة الزمالك'});return}catch(e){return}}try{await navigator.clipboard.writeText(url);toast('اتنسخ الرابط')}catch(e){prompt('انسخ الرابط',url)}};
 }
 async function comments(id){
-  const box=document.getElementById('c'+id);if(box.innerHTML){box.innerHTML='';return}
-  const {data}=await sb.from('comments').select('*,profiles!comments_user_id_fkey(username,display_name)').eq('post_id',id).order('created_at');
-  box.innerHTML=(data||[]).map(c=>`<div class="cm">${av(c.profiles)}<div class="bb"><b>${esc(c.profiles.display_name||c.profiles.username)}</b><div>${esc(c.content)}</div></div></div>`).join('')+
-  `<div class="row pad"><input id="ci${id}" placeholder="اكتب تعليق..." maxlength="300"><button id="cb${id}">إرسال</button></div>`;
+  const box=document.getElementById('c'+id);if(box.innerHTML&&!box.dataset.re){box.innerHTML='';return}box.dataset.re='';
+  const {data}=await sb.from('comments').select(`*,profiles!comments_user_id_fkey(${PSEL})`).eq('post_id',id).order('created_at');
+  const all=(data||[]).filter(c=>!blocked.has(c.user_id));const top=all.filter(c=>!c.parent_id);
+  const one=(c,rp)=>`<div class="cm ${rp?'rp':''}">${av(c.profiles,'sm')}<div><div class="bb"><b>${esc(c.profiles.display_name||c.profiles.username)}</b><div>${esc(c.content)}</div></div><div class="mt">${ago(c.created_at)} ${rp?'':`<b data-rp="${c.id}" data-nm="${esc(c.profiles.display_name||c.profiles.username)}">رد</b>`}${c.user_id===me.id?`<b data-dc="${c.id}">حذف</b>`:''}</div></div></div>`;
+  const tree=top.map(c=>one(c,false)+all.filter(r=>r.parent_id===c.id).map(r=>one(r,true)).join('')).join('');
+  const rt=replyTo[id];
+  box.innerHTML=tree+`<div class="pad"><div id="rt${id}" class="mut" style="font-size:13px">${rt?`ردًا على ${esc(rt.name)} <b style="cursor:pointer" id="rx${id}">✕</b>`:''}</div><div class="row"><input id="ci${id}" placeholder="اكتب تعليق..." maxlength="300"><button id="cb${id}">إرسال</button></div></div>`;
+  box.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{replyTo[id]={id:+b.dataset.rp,name:b.dataset.nm};box.dataset.re='1';comments(id)});
+  const x=document.getElementById('rx'+id);if(x)x.onclick=()=>{delete replyTo[id];box.dataset.re='1';comments(id)};
+  box.querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{await sb.from('comments').delete().eq('id',+b.dataset.dc);box.dataset.re='1';comments(id)});
   document.getElementById('cb'+id).onclick=async()=>{const v=document.getElementById('ci'+id).value.trim();if(!v)return;
-    await sb.from('comments').insert({post_id:id,user_id:me.id,content:v});box.innerHTML='';comments(id)};
+    const row={post_id:id,user_id:me.id,content:v};if(replyTo[id])row.parent_id=replyTo[id].id;
+    const {error}=await sb.from('comments').insert(row);if(error){toast(error.message);return}delete replyTo[id];
+    const cc=box.parentElement.querySelector('.cmcount');if(cc){const n=+cc.dataset.n+1;cc.dataset.n=n;cc.textContent=n+' تعليق'}
+    box.dataset.re='1';comments(id)};
 }
 function resize(file,max=1280){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.82)};im.onerror=()=>no(new Error('الصورة مش مقروءة'));im.src=u})}
-async function feedView(){
-  shell(`<div class="card pad"><div class="row">${av(me)}<textarea id="nt" maxlength="500" placeholder="بتفكر في إيه يا ${esc(me.display_name||me.username)}؟"></textarea></div>
-  <div id="pv"></div><div class="row sp" style="margin-top:6px"><div class="row"><label class="s" style="cursor:pointer;padding:8px 14px;border-radius:8px;font-weight:700;background:#e4e6eb">📷 صورة<input id="fi" type="file" accept="image/*" style="display:none"></label><span class="mut" id="cnt">0/500</span></div><button id="pb">نشر</button></div></div>
-  <div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line)"><button class="${tab==='all'?'':'s'}" data-t="all">الكل</button><button class="${tab==='fol'?'':'s'}" data-t="fol">اللي بتتابعهم</button></div><div id="list"><div class="empty">...</div></div>`);
+async function upload(blob,prefix){const path=`${me.id}/${prefix}${Date.now()}.jpg`;const {error}=await sb.storage.from('post-images').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return sb.storage.from('post-images').getPublicUrl(path).data.publicUrl}
+function pickImage(max){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return ok(null);try{ok(await resize(f,max))}catch(e){toast(e.message);ok(null)}};i.click()})}
+function composer(){
   pendingImg=null;
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">إنشاء بوست</div><button class="g" id="cx">✕</button></div><div class="row" style="margin:8px 0">${av(me)}<div class="nm">${esc(me.display_name||me.username)}</div></div>
+  <textarea id="nt" maxlength="500" style="min-height:110px;font-size:18px" placeholder="بتفكر في إيه يا ${esc(me.display_name||me.username)}؟"></textarea><div id="pv"></div>
+  <div class="row sp"><button class="s" id="ph">📷 صورة</button><span class="mut" id="cnt">0/500</span></div><button style="width:100%;margin-top:10px;padding:11px" id="pb">نشر</button>`);
+  const nt=document.getElementById('nt');nt.focus();nt.oninput=()=>document.getElementById('cnt').textContent=nt.value.length+'/500';
+  document.getElementById('cx').onclick=()=>o.remove();
+  document.getElementById('ph').onclick=async()=>{const b=await pickImage(1280);if(!b)return;pendingImg=b;document.getElementById('pv').innerHTML=`<div class="prev"><img src="${URL.createObjectURL(b)}"><button id="rmi">✕</button></div>`;document.getElementById('rmi').onclick=()=>{pendingImg=null;document.getElementById('pv').innerHTML=''}};
+  document.getElementById('pb').onclick=async()=>{const btn=document.getElementById('pb');const v=nt.value.trim();if(!v&&!pendingImg)return;btn.disabled=true;btn.textContent='...';
+    let image_url=null;try{if(pendingImg)image_url=await upload(pendingImg,'')}catch(e){toast('الصورة ما اترفعتش');btn.disabled=false;btn.textContent='نشر';return}
+    const {error}=await sb.from('posts').insert({user_id:me.id,content:v,image_url});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();feedLimit=20;tab='all';feedView()}};
+}
+async function storiesHtml(){
+  const since=new Date(Date.now()-864e5).toISOString();
+  const {data}=await sb.from('stories').select(`*,profiles!stories_user_id_fkey(${PSEL})`).gte('created_at',since).order('created_at',{ascending:false});
+  const by={};(data||[]).filter(s=>!blocked.has(s.user_id)).forEach(s=>{(by[s.user_id]=by[s.user_id]||[]).push(s)});
+  window._stories=by;
+  const ids=Object.keys(by).sort((a,b)=>(a===me.id?-1:b===me.id?1:0));
+  return `<div class="stories"><div class="st add" id="addst"><b>+</b><span style="font-size:12px;font-weight:700">أضف ستوري</span></div>`+ids.map(u=>{const s=by[u],p=s[0].profiles;const im=safeImg(s[0].image_url);return `<div class="st" data-st="${u}" style="background-image:url('${im}')"><div class="rg">${av(p,'sm')}</div><div class="nn">${esc(p.display_name||p.username)}</div></div>`}).join('')+`</div>`;
+}
+function openStory(uid){
+  const list=(window._stories[uid]||[]).slice().reverse();let i=0,t=null;
+  const o=document.createElement('div');o.className='sv';document.body.appendChild(o);
+  const close=()=>{clearTimeout(t);o.remove()};
+  const show=()=>{clearTimeout(t);if(i>=list.length)return close();const s=list[i];o.innerHTML=`<div class="bars">${list.map((_,k)=>`<i class="${k<=i?'d':''}"></i>`).join('')}</div><div class="hd"><span>${esc(s.profiles.display_name||s.profiles.username)} · ${ago(s.created_at)}</span><span>${s.user_id===me.id?'<b id="dst" style="margin-left:14px">حذف</b>':''}<b id="cst">✕</b></span></div><img src="${safeImg(s.image_url)}">`;
+    document.getElementById('cst').onclick=ev=>{ev.stopPropagation();close()};const d=document.getElementById('dst');if(d)d.onclick=async ev=>{ev.stopPropagation();await sb.from('stories').delete().eq('id',s.id);close();go('feed')};
+    t=setTimeout(()=>{i++;show()},5000)};
+  o.onclick=ev=>{if(ev.target.tagName==='B')return;i++;show()};show();
+}
+async function feedView(){
+  shell(`<div id="sbox"></div><div class="card pad"><div class="row">${av(me)}<div class="fake" id="fk">بتفكر في إيه يا ${esc(me.display_name||me.username)}؟</div></div><div style="display:flex;border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><button class="g" style="flex:1" id="fk2">📷 صورة</button><button class="g" style="flex:1" id="fk3">⚽ التوقعات</button></div></div>
+  <div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line)"><button class="${tab==='all'?'':'s'}" data-t="all">الكل</button><button class="${tab==='fol'?'':'s'}" data-t="fol">اللي بتتابعهم</button></div><div id="list"><div class="empty">...</div></div>`);
   $.querySelectorAll('[data-t]').forEach(d=>d.onclick=()=>{tab=d.dataset.t;feedView()});
-  const nt=document.getElementById('nt');nt.oninput=()=>document.getElementById('cnt').textContent=nt.value.length+'/500';
-  document.getElementById('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{pendingImg=await resize(f);const u=URL.createObjectURL(pendingImg);document.getElementById('pv').innerHTML=`<div class="prev"><img src="${u}"><button id="rmi">✕</button></div>`;document.getElementById('rmi').onclick=()=>{pendingImg=null;document.getElementById('pv').innerHTML=''}}catch(x){alert(x.message)}};
-  document.getElementById('pb').onclick=async()=>{const btn=document.getElementById('pb');const v=nt.value.trim();if(!v&&!pendingImg)return;btn.disabled=true;
-    let image_url=null;
-    if(pendingImg){const path=`${me.id}/${Date.now()}.jpg`;const {error:ue}=await sb.storage.from('post-images').upload(path,pendingImg,{contentType:'image/jpeg'});if(ue){alert(ue.message);btn.disabled=false;return}image_url=sb.storage.from('post-images').getPublicUrl(path).data.publicUrl}
-    const {error}=await sb.from('posts').insert({user_id:me.id,content:v,image_url});if(error){alert(error.message);btn.disabled=false}else feedView()};
-  let q=sb.from('posts').select(SEL).order('created_at',{ascending:false}).limit(50);
+  document.getElementById('fk').onclick=composer;document.getElementById('fk2').onclick=composer;document.getElementById('fk3').onclick=()=>go('matches');
+  storiesHtml().then(h=>{const b=document.getElementById('sbox');if(!b)return;b.innerHTML=h;
+    document.getElementById('addst').onclick=async()=>{const bl=await pickImage(1080);if(!bl)return;try{const u=await upload(bl,'st-');const {error}=await sb.from('stories').insert({user_id:me.id,image_url:u});if(error)throw error;toast('اتضاف الستوري');feedView()}catch(e){toast('ما اترفعتش')}};
+    b.querySelectorAll('[data-st]').forEach(e=>e.onclick=()=>openStory(e.dataset.st))});
+  let q=sb.from('posts').select(SEL).order('created_at',{ascending:false}).limit(feedLimit);
   if(tab==='fol'){const {data}=await sb.from('follows').select('following').eq('follower',me.id);const ids=(data||[]).map(x=>x.following);ids.push(me.id);q=q.in('user_id',ids)}
   document.getElementById('list').innerHTML=await postsHtml(q);bind();
+}
+async function postView(){
+  shell('<div class="empty">...</div>');
+  const {data}=await sb.from('posts').select(SEL).eq('id',viewPost).maybeSingle();
+  const m=document.getElementById('main');
+  if(!data){m.innerHTML='<div class="empty">البوست مش موجود</div>';return}
+  m.innerHTML=postCard(data);bind(m);comments(data.id);
+}
+const NT={react:'تفاعل مع بوستك',comment:'علّق على بوستك',reply:'رد على تعليقك',follow:'بدأ يتابعك',share:'شارك بوستك'};
+async function notifView(){
+  shell('<div class="empty">...</div>');
+  const {data}=await sb.from('notifications').select(`*,actor_p:profiles!notifications_actor_fkey(${PSEL})`).order('created_at',{ascending:false}).limit(50);
+  const list=(data||[]).filter(n=>!blocked.has(n.actor));
+  document.getElementById('main').innerHTML=list.length?list.map(n=>`<div class="ntf ${n.read?'':'un2'}" data-n="${n.id}" data-p="${n.post_id||''}" data-a="${n.actor}">${av(n.actor_p)}<div style="flex:1"><div><b>${esc(n.actor_p.display_name||n.actor_p.username)}</b> ${NT[n.type]||''}</div><div class="un">${ago(n.created_at)}</div></div></div>`).join(''):'<div class="empty">مفيش إشعارات لسه</div>';
+  document.querySelectorAll('.ntf').forEach(e=>e.onclick=()=>{if(e.dataset.p){viewPost=+e.dataset.p;go('post')}else{viewUser=e.dataset.a;go('user')}});
+  if(unread){await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);unread=0;const b=document.getElementById('nb');if(b)b.style.display='none'}
 }
 const fmt=t=>new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
 async function matchesView(){
@@ -147,38 +262,56 @@ async function matchesView(){
     else{body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت. ${p?`توقعك ${p.home_goals}-${p.away_goals}`:'ما توقعتش'}</div>`}
     return `<div class="card pad"><div class="row sp"><span class="pill">${esc(m.competition)}</span><span class="un">${fmt(m.kickoff)}</span></div>${body}</div>`}).join('');
   $.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.pr;const h=document.getElementById('h'+id).value,a=document.getElementById('a'+id).value;
-    if(h===''||a===''){alert('اكتب النتيجتين');return}
-    const {error}=await sb.from('predictions').upsert({match_id:id,user_id:me.id,home_goals:+h,away_goals:+a});if(error)alert(error.message);else{b.textContent='اتحفظ ✓'}});
+    if(h===''||a===''){toast('اكتب النتيجتين');return}
+    const {error}=await sb.from('predictions').upsert({match_id:id,user_id:me.id,home_goals:+h,away_goals:+a});if(error)toast('التوقع اتقفل أو حصل خطأ');else{b.textContent='اتحفظ ✓';toast('اتحفظ توقعك')}});
 }
 async function rankView(){
   shell('<div class="empty">...</div>');
   const {data}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);
-  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div>`+((data||[]).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
+  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div>`+((data||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
 }
 async function peopleView(){
   shell('<div class="empty">...</div>');
   const {data}=await sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(50);
   const {data:f}=await sb.from('follows').select('following').eq('follower',me.id);const fs=new Set((f||[]).map(x=>x.following));
-  document.getElementById('main').innerHTML=(data||[]).filter(p=>p.id!==me.id).map(p=>`<div class="card pad row"><a style="cursor:pointer" data-u="${p.id}">${av(p)}</a><div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div></div><button class="${fs.has(p.id)?'s':''}" data-f="${p.id}">${fs.has(p.id)?'بتتابعه':'متابعة'}</button></div>`).join('')||'<div class="empty">لسه مفيش ناس غيرك. ادعي أصحابك!</div>';
+  document.getElementById('main').innerHTML=(data||[]).filter(p=>p.id!==me.id&&!blocked.has(p.id)).map(p=>`<div class="card pad row"><a class="l" data-u="${p.id}">${av(p)}</a><div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div></div><button class="${fs.has(p.id)?'s':''}" data-f="${p.id}">${fs.has(p.id)?'بتتابعه':'متابعة'}</button></div>`).join('')||'<div class="empty">لسه مفيش ناس غيرك. ادعي أصحابك!</div>';
   $.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>toggleFollow(b.dataset.f,b.classList.contains('s'),peopleView));bind();
 }
 async function toggleFollow(id,on,cb){if(on)await sb.from('follows').delete().eq('follower',me.id).eq('following',id);else await sb.from('follows').insert({follower:me.id,following:id});cb()}
 async function profileView(){
   const id=viewUser||me.id,mine=id===me.id;view=mine?'me':'user';
   shell('<div class="empty">...</div>');
-  const [{data:p},{count:fo},{count:fg},{data:ff}]=await Promise.all([sb.from('profiles').select('*').eq('id',id).single(),
+  const [{data:p},{count:fo},{count:fg},{data:ff},{data:bf}]=await Promise.all([sb.from('profiles').select('*').eq('id',id).single(),
     sb.from('follows').select('*',{count:'exact',head:true}).eq('following',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower',id),
-    sb.from('follows').select('*').eq('follower',me.id).eq('following',id)]);
-  const isF=(ff||[]).length>0;
-  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="cover"></div><div class="pad" style="margin-top:-52px"><div>${av(p,'b')}</div><div class="nm" style="font-size:22px;margin-top:6px">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div>
+    sb.from('follows').select('*').eq('follower',me.id).eq('following',id),sb.from('follows').select('*').eq('follower',id).eq('following',me.id)]);
+  const isF=(ff||[]).length>0,back=(bf||[]).length>0;const cv=safeImg(p.cover_url);
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="cover" style="${cv?`background-image:url('${cv}')`:''}"></div><div class="pad" style="margin-top:-56px"><div>${av(p,'b')}</div><div class="nm" style="font-size:22px;margin-top:6px">${esc(p.display_name||p.username)} ${isF&&back?'<span class="pill">أصدقاء</span>':''}</div><div class="un">@${esc(p.username)}</div>
   <p>${esc(p.bio)||'<span class="mut">مفيش نبذة</span>'}</p><div class="row mut"><span><b style="color:var(--tx)">${fo||0}</b> متابِع</span><span><b style="color:var(--tx)">${fg||0}</b> بيتابع</span></div><br>
-  ${mine?'<button class="o" id="ed">تعديل البروفايل</button> <button class="g" id="lo">خروج</button>':`<button class="${isF?'s':''}" id="fb">${isF?'بتتابعه':'متابعة'}</button>`}<div id="edit"></div></div></div><div id="list"></div>`;
-  if(mine){document.getElementById('ed').onclick=()=>{document.getElementById('edit').innerHTML=`<input id="en" value="${esc(p.display_name)}" placeholder="الاسم"><textarea id="eb" maxlength="160" placeholder="نبذة">${esc(p.bio)}</textarea><button id="es">حفظ</button>`;
-    document.getElementById('es').onclick=async()=>{const {error}=await sb.from('profiles').update({display_name:document.getElementById('en').value.trim(),bio:document.getElementById('eb').value.trim()}).eq('id',me.id);if(error)return alert(error.message);
+  ${mine?'<button class="o" id="ed">تعديل البروفايل</button> <button class="s" id="st">⚙️ إعدادات</button> <button class="g" id="lo">خروج</button>':`<button class="${isF?'s':''}" id="fb">${isF?'بتتابعه':'متابعة'}</button> <button class="g" id="bk">${blocked.has(id)?'إلغاء الحظر':'حظر'}</button>`}<div id="edit"></div></div>
+  <div class="ptabs"><div data-pt="posts" class="${ptab==='posts'?'on':''}">المنشورات</div><div data-pt="photos" class="${ptab==='photos'?'on':''}">الصور</div></div></div><div id="list"></div>`;
+  document.querySelectorAll('[data-pt]').forEach(e=>e.onclick=()=>{ptab=e.dataset.pt;profileView()});
+  if(mine){document.getElementById('ed').onclick=()=>{document.getElementById('edit').innerHTML=`<input id="en" value="${esc(p.display_name)}" placeholder="الاسم"><textarea id="eb" maxlength="160" placeholder="نبذة">${esc(p.bio)}</textarea><div class="row"><button class="s" id="pa">📷 صورة البروفايل</button><button class="s" id="pc">🖼️ صورة الغلاف</button></div><br><button id="es">حفظ</button>`;
+    const setImg=async(field,max)=>{const b=await pickImage(max);if(!b)return;try{const u=await upload(b,field+'-');const {error}=await sb.from('profiles').update({[field]:u}).eq('id',me.id);if(error)throw error;me[field]=u;toast('اتغيرت');profileView()}catch(e){toast('ما اترفعتش')}};
+    document.getElementById('pa').onclick=()=>setImg('avatar_url',512);document.getElementById('pc').onclick=()=>setImg('cover_url',1200);
+    document.getElementById('es').onclick=async()=>{const {error}=await sb.from('profiles').update({display_name:document.getElementById('en').value.trim(),bio:document.getElementById('eb').value.trim()}).eq('id',me.id);if(error)return toast(error.message);
       const {data}=await sb.from('profiles').select('*').eq('id',me.id).single();me=data;profileView()}};
+    document.getElementById('st').onclick=settings;
     document.getElementById('lo').onclick=async()=>{await sb.auth.signOut();me=null;authView('in')}}
-  else document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);
-  document.getElementById('list').innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(50));bind();
+  else{document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
+  const L=document.getElementById('list');
+  if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
+  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(feedLimit));bind()}
+}
+async function settings(){
+  const bl=[...blocked];let names={};
+  if(bl.length){const {data}=await sb.from('profiles').select('id,username,display_name').in('id',bl);(data||[]).forEach(p=>names[p.id]=p)}
+  document.getElementById('edit').innerHTML=`<hr style="border:0;border-top:1px solid var(--line)"><div class="nm">تغيير كلمة السر</div><input id="np" type="password" dir="ltr" placeholder="كلمة السر الجديدة (6 على الأقل)" autocomplete="new-password"><button id="cp">حفظ</button>
+  <p class="mut" style="font-size:13px">لو نسيت كلمة السر ومش داخل، ابعت اسم المستخدم لصاحب التطبيق وهيعمل لك كلمة جديدة.</p>
+  ${deferred?'<button class="o" id="ins">📲 ثبّت التطبيق</button>':''}
+  <div class="nm" style="margin-top:12px">المحظورين</div>${bl.length?bl.map(i=>`<div class="row sp" style="padding:6px 0"><span>${esc((names[i]||{}).display_name||(names[i]||{}).username||'')}</span><button class="g" data-ub="${i}">إلغاء الحظر</button></div>`).join(''):'<div class="mut">مفيش</div>'}`;
+  document.getElementById('cp').onclick=async()=>{const v=document.getElementById('np').value;if(v.length<6){toast('كلمة السر قصيرة');return}const {error}=await sb.auth.updateUser({password:v});toast(error?'حصل خطأ':'اتغيرت كلمة السر');if(!error)document.getElementById('np').value=''};
+  const ins=document.getElementById('ins');if(ins)ins.onclick=()=>deferred.prompt();
+  $.querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',b.dataset.ub);await loadBlocks();toast('تم');settings()});
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 init();
