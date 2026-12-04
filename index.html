@@ -83,7 +83,7 @@ async function postsHtml(q){
   <div class="ct">${esc(p.content)}</div>
   <div class="act"><span data-like="${p.id}" class="${liked?'on':''}">${liked?'❤️':'🤍'} ${p.likes.length}</span><span data-cm="${p.id}">💬 ${p.comments[0]?.count||0}</span></div><div id="c${p.id}"></div></div>`}).join('');
 }
-const SEL='*,profiles(id,username,display_name),likes(user_id),comments(count)';
+const SEL='*,profiles!posts_user_id_fkey(id,username,display_name),likes(user_id),comments(count)';
 function bind(){
   $.querySelectorAll('[data-u]').forEach(e=>e.onclick=()=>{viewUser=e.dataset.u;go('user')});
   $.querySelectorAll('[data-like]').forEach(e=>e.onclick=async()=>{const id=+e.dataset.like;
@@ -93,7 +93,7 @@ function bind(){
 }
 async function comments(id){
   const box=document.getElementById('c'+id);if(box.innerHTML){box.innerHTML='';return}
-  const {data}=await sb.from('comments').select('*,profiles(username,display_name)').eq('post_id',id).order('created_at');
+  const {data}=await sb.from('comments').select('*,profiles!comments_user_id_fkey(username,display_name)').eq('post_id',id).order('created_at');
   box.innerHTML=(data||[]).map(c=>`<div class="cm"><b>${esc(c.profiles.display_name||c.profiles.username)}</b> <span class="un">${ago(c.created_at)}</span><div>${esc(c.content)}</div></div>`).join('')+
   `<div class="row"><input id="ci${id}" placeholder="اكتب تعليق" maxlength="300"><button id="cb${id}">إرسال</button></div>`;
   document.getElementById('cb'+id).onclick=async()=>{const v=document.getElementById('ci'+id).value.trim();if(!v)return;
