@@ -121,7 +121,7 @@ function shell(inner){
 }
 function go(v){view=v;window.scrollTo(0,0);({feed:feedView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,me:profileView,user:profileView,post:postView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
-const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),shared:posts!posts_shared_post_id_fkey(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
+const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
 function postCard(p){
   const mineR=p.likes.find(l=>l.user_id===me.id);const pr=p.profiles;const nc=p.comments[0]?.count||0;const im=safeImg(p.image_url);
