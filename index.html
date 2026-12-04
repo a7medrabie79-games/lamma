@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>لمّة الزمالك</title><meta name="theme-color" content="#1877f2">
+<title>بيتو</title><meta name="theme-color" content="#1877f2">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <style>
 :root{--bg:#f0f2f5;--card:#fff;--line:#dadde1;--tx:#050505;--mut:#65676b;--blue:#1877f2;--bl2:#e7f3ff;--red:#e41e3f}
@@ -59,11 +59,39 @@ input:focus,textarea:focus{border-color:var(--blue)}textarea{border-radius:12px;
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}.grid img{width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer}
 .ptabs{display:flex;border-top:1px solid var(--line);margin-top:12px}.ptabs div{flex:1;text-align:center;padding:10px;color:var(--mut);font-weight:700;cursor:pointer}.ptabs .on{color:var(--blue);border-bottom:3px solid var(--blue)}
 .fake{background:#f0f2f5;border-radius:22px;padding:10px 14px;color:var(--mut);flex:1;cursor:pointer}
+.rl{overflow-y:scroll;scroll-snap-type:y mandatory;background:#000;overscroll-behavior:contain}.rv{position:relative;scroll-snap-align:start;scroll-snap-stop:always;background:#000;overflow:hidden}.rv video{width:100%;height:100%;object-fit:contain;display:block}.rside{position:absolute;left:10px;bottom:90px;display:flex;flex-direction:column;gap:14px;align-items:center}.rside button{background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:50%;width:54px;height:54px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px}.rside b{font-size:22px;font-weight:400}.rinfo{position:absolute;right:12px;left:80px;bottom:16px;color:#fff;text-shadow:0 1px 3px #000;direction:rtl}.rup{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:20;border-radius:20px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.chat{display:flex;flex-direction:column;height:calc(100dvh - 110px)}.cmsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;background:#fff}.mrow{display:flex;justify-content:flex-start}.mrow.me{justify-content:flex-end}.mb{max-width:78%;background:#e4e6eb;border-radius:18px;padding:8px 13px;white-space:pre-wrap;word-break:break-word}.mrow.me .mb{background:var(--blue);color:#fff}.mt{font-size:10px;opacity:.7;margin-top:2px}.cin{display:flex;gap:8px;padding:8px;background:#fff;border-top:1px solid var(--line)}.cin input{flex:1;border-radius:20px}
 </style></head><body><div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://ypcmihjjekwfcmxjtavj.supabase.co",SUPABASE_KEY="sb_publishable_kJVIioq4wFxnNny4gPtYdA_GuxORUmT";
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const OB='lamma_outbox';
+const outbox=()=>{try{return JSON.parse(localStorage.getItem(OB)||'[]')}catch(e){return[]}};
+const saveOb=a=>localStorage.setItem(OB,JSON.stringify(a));
+const isNet=e=>!navigator.onLine||(e&&/fetch|network|load failed/i.test(e.message||''));
+const lcSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const lcGet=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+function queue(table,row){const a=outbox();a.push({table,row,ts:Date.now()});saveOb(a);toast('📴 اتحفظ، هيتبعت لما النت يرجع');return {error:null,queued:true}}
+async function ins(table,row){
+  if(!navigator.onLine)return queue(table,row);
+  try{const r=await sb.from(table).insert(row);if(r.error&&isNet(r.error))return queue(table,row);return r}catch(e){return queue(table,row)}
+}
+let flushing=false;
+async function flushOutbox(){
+  if(flushing||!navigator.onLine||!me)return;const a=outbox();if(!a.length)return;flushing=true;const keep=[];let sent=0;
+  for(const it of a){
+    if((it.row.user_id&&it.row.user_id!==me.id)||(it.row.sender&&it.row.sender!==me.id)){keep.push(it);continue}
+    try{const r=await sb.from(it.table).insert(it.row);if(r.error&&isNet(r.error)){keep.push(it);continue}if(!r.error)sent++}catch(e){keep.push(it)}
+  }
+  saveOb(keep);flushing=false;
+  if(sent){toast('✅ اتبعت '+sent+' من اللي كتبته أوفلاين');if(['feed','chat','msgs','reels'].includes(view))go(view)}
+}
+function offBar(){let b=document.getElementById('offb');if(!b){b=document.createElement('div');b.id='offb';b.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#050505;color:#fff;text-align:center;font-size:13px;padding:6px;z-index:95';document.body.appendChild(b)}
+  const n=outbox().length;b.textContent='📴 أوفلاين، بتشوف آخر نسخة'+(n?' · '+n+' مستني يتبعت':'');b.style.display=navigator.onLine?'none':'block'}
+window.addEventListener('offline',offBar);window.addEventListener('online',()=>{offBar();flushOutbox()});
+setInterval(flushOutbox,30000);
+
 const $=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null,tab='all',view='feed',viewUser=null,viewPost=null,pendingImg=null,blocked=new Set(),feedLimit=20,deferred=null,unread=0,ptab='posts',replyTo={};
@@ -77,20 +105,125 @@ const av=(p,c='')=>{const im=safeImg(p.avatar_url);return `<div class="av ${c}" 
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#050505;color:#fff;padding:10px 18px;border-radius:20px;z-index:99;font-size:14px;max-width:90%';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function modal(html,full){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${full?'full':''}">${html}</div>`;o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return o}
 async function init(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session)return authView('in');
-  const {data}=await sb.from('profiles').select('*').eq('id',session.user.id).single();
-  if(!data){await sb.auth.signOut();return authView('in')}
-  me=data;await loadBlocks();
+  let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
+  let data=null;
+  if(session){try{const r=await sb.from('profiles').select('*').eq('id',session.user.id).single();data=r.data;if(data)lcSet('lc_me',data);else if(!isNet(r.error)){await sb.auth.signOut();localStorage.removeItem('lc_me');return authView('in')}}catch(e){}}
+  if(!data&&!navigator.onLine)data=lcGet('lc_me');
+  if(!data)return authView('in');
+  me=data;await loadBlocks();offBar();flushOutbox();
   const pid=new URLSearchParams(location.search).get('p');
-  if(pid){viewPost=+pid;go('post')}else go('feed');
-  pollUnread();setInterval(pollUnread,40000);
+  const rid=new URLSearchParams(location.search).get('r');if(rid){reelStart=+rid;go('reels')}else if(pid){viewPost=+pid;go('post')}else go('feed');
+  pollUnread();pollDm();setInterval(pollUnread,40000);setInterval(pollDm,40000);
 }
-async function loadBlocks(){const {data}=await sb.from('blocks').select('blocked').eq('blocker',me.id);blocked=new Set((data||[]).map(x=>x.blocked))}
+let reelMuted=true,reelStart=null;
+async function reelsView(){
+  shell('<div class="empty">...</div>');
+  let {data,error}=await sb.from('reels').select(`*,profiles!reels_user_id_fkey(${PSEL}),reel_likes(user_id),reel_comments(count)`).order('created_at',{ascending:false}).limit(30);
+  if(error&&isNet(error)&&lcGet('lc_reels')){data=lcGet('lc_reels');error=null;toast('📴 أوفلاين: الفيديوهات محتاجة نت')}else if(!error)lcSet('lc_reels',data);
+  const list=(data||[]).filter(r=>!blocked.has(r.user_id));
+  const top=$.querySelector('.top').offsetHeight;const h=window.innerHeight-top;
+  const main=document.getElementById('main');
+  if(error){main.innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
+  main.innerHTML=`<div class="rl" style="height:${h}px">${list.map(r=>reelHtml(r,h)).join('')||'<div class="empty" style="color:#fff;padding-top:40%">مفيش ريلز لسه. اعمل أول واحد!</div>'}</div><button class="rup" id="rup">🎬 ＋ ريل</button>`;
+  document.getElementById('rup').onclick=reelUpload;
+  const rl=main.querySelector('.rl');
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target.querySelector('video');if(!v)return;if(e.isIntersecting&&e.intersectionRatio>.6){v.muted=reelMuted;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}else{v.pause()}}),{root:rl,threshold:[.6]});
+  rl.querySelectorAll('.rv').forEach(el=>io.observe(el));
+  rl.querySelectorAll('.rv video').forEach(v=>v.onclick=()=>{reelMuted=!reelMuted;rl.querySelectorAll('video').forEach(x=>x.muted=reelMuted);toast(reelMuted?'🔇 الصوت مقفول':'🔊 الصوت شغال')});
+  rl.querySelectorAll('[data-rlk]').forEach(b=>b.onclick=()=>reelLike(+b.dataset.rlk,b));
+  rl.querySelectorAll('[data-rcm]').forEach(b=>b.onclick=()=>reelComments(+b.dataset.rcm));
+  rl.querySelectorAll('[data-rsh]').forEach(b=>b.onclick=()=>reelShare(+b.dataset.rsh));
+  rl.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=async()=>{if(!confirm('تمسح الريل؟'))return;await sb.from('reels').delete().eq('id',+b.dataset.rdel);reelsView()});
+  rl.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>{viewUser=a.dataset.u;go('user')});
+  if(reelStart){const t=rl.querySelector(`.rv[data-id="${reelStart}"]`);if(t)t.scrollIntoView();reelStart=null}
+}
+function reelHtml(r,h){
+  const url=r.video_url&&r.video_url.startsWith(SUPABASE_URL+'/storage/')?esc(r.video_url):'';const p=r.profiles;
+  const mine=r.reel_likes.some(l=>l.user_id===me.id);const nc=r.reel_comments[0]?.count||0;
+  return `<div class="rv" data-id="${r.id}" style="height:${h}px"><video src="${url}" loop playsinline muted preload="metadata"></video>
+  <div class="rside"><button data-rlk="${r.id}" class="${mine?'on':''}"><b>${mine?'❤️':'🤍'}</b><span>${r.reel_likes.length}</span></button><button data-rcm="${r.id}"><b>💬</b><span>${nc}</span></button><button data-rsh="${r.id}"><b>↪️</b><span>مشاركة</span></button>${r.user_id===me.id?`<button data-rdel="${r.id}"><b>🗑</b><span>حذف</span></button>`:''}</div>
+  <div class="rinfo"><a class="l row" data-u="${p.id}" style="color:#fff">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a><div>${esc(r.caption)}</div></div></div>`;
+}
+async function reelLike(id,btn){
+  const on=btn.classList.contains('on');const sp=btn.querySelector('span');const n=+sp.textContent;
+  btn.classList.toggle('on',!on);btn.querySelector('b').textContent=on?'🤍':'❤️';sp.textContent=n+(on?-1:1);
+  if(on)await sb.from('reel_likes').delete().eq('reel_id',id).eq('user_id',me.id);else await sb.from('reel_likes').insert({reel_id:id,user_id:me.id});
+}
+function reelShare(id){
+  const url=location.origin+location.pathname+'?r='+id;
+  if(navigator.share)navigator.share({title:'ريل على بيتو',url}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('اتنسخ اللينك'));else prompt('انسخ اللينك',url);
+}
+async function reelComments(id){
+  const o=modal(`<div class="row sp"><div class="nm">التعليقات</div><button class="g" id="rcx">✕</button></div><div id="rcl" style="max-height:50vh;overflow:auto"><div class="empty">...</div></div><div class="row" style="margin-top:8px"><input id="rci" maxlength="300" placeholder="اكتب تعليق..." style="flex:1"><button id="rcs">إرسال</button></div>`);
+  document.getElementById('rcx').onclick=()=>o.remove();
+  const load=async()=>{const {data}=await sb.from('reel_comments').select(`*,profiles!reel_comments_user_id_fkey(${PSEL})`).eq('reel_id',id).order('created_at');
+    document.getElementById('rcl').innerHTML=(data||[]).filter(c=>!blocked.has(c.user_id)).map(c=>`<div class="row" style="align-items:flex-start;padding:6px 0">${av(c.profiles,'sm')}<div style="flex:1;margin-inline-start:8px"><div class="nm">${esc(c.profiles.display_name||c.profiles.username)} <span class="un">${ago(c.created_at)}</span></div><div>${esc(c.content)}</div></div>${c.user_id===me.id?`<button class="g" data-cd="${c.id}">حذف</button>`:''}</div>`).join('')||'<div class="empty">مفيش تعليقات</div>';
+    o.querySelectorAll('[data-cd]').forEach(b=>b.onclick=async()=>{await sb.from('reel_comments').delete().eq('id',+b.dataset.cd);load()})};
+  await load();
+  document.getElementById('rcs').onclick=async()=>{const i=document.getElementById('rci');const v=i.value.trim();if(!v)return;const {error}=await ins('reel_comments',{reel_id:id,user_id:me.id,content:v});if(error)return toast(error.message);i.value='';load();const b=document.querySelector(`[data-rcm="${id}"] span`);if(b)b.textContent=(+b.textContent)+1};
+}
+function reelUpload(){
+  const f=document.createElement('input');f.type='file';f.accept='video/mp4,video/webm,video/quicktime,video/*';
+  f.onchange=()=>{const file=f.files[0];if(!file)return;
+    if(file.size>31457280)return toast('الفيديو أكبر من 30 ميجا');
+    const u=URL.createObjectURL(file);const v=document.createElement('video');v.preload='metadata';v.src=u;
+    v.onloadedmetadata=()=>{if(v.duration>60)return toast('الفيديو أطول من 60 ثانية');
+      const o=modal(`<div class="row sp"><div class="nm">ريل جديد</div><button class="g" id="rx">✕</button></div><video src="${u}" controls muted playsinline style="width:100%;max-height:40vh;background:#000;border-radius:10px;margin:8px 0"></video><div class="mut" style="font-size:12px">${Math.round(v.duration)} ثانية · ${(file.size/1048576).toFixed(1)} ميجا (الحد 60 ثانية و30 ميجا)</div><textarea id="rcp" maxlength="200" placeholder="اكتب وصف..." style="min-height:60px;margin-top:8px"></textarea><button id="rgo" style="width:100%;margin-top:8px;padding:11px">نشر الريل</button>`);
+      document.getElementById('rx').onclick=()=>o.remove();
+      document.getElementById('rgo').onclick=async()=>{const b=document.getElementById('rgo');b.disabled=true;b.textContent='جاري الرفع... متقفلش الصفحة';
+        const ext=file.type.includes('webm')?'webm':file.type.includes('quicktime')?'mov':'mp4';const path=`${me.id}/${Date.now()}.${ext}`;
+        const {error}=await sb.storage.from('reels').upload(path,file,{contentType:file.type||'video/mp4'});
+        if(error){toast(error.message);b.disabled=false;b.textContent='نشر الريل';return}
+        const url=sb.storage.from('reels').getPublicUrl(path).data.publicUrl;
+        const r=await sb.from('reels').insert({user_id:me.id,video_url:url,caption:document.getElementById('rcp').value.trim()});
+        if(r.error){toast(r.error.message);b.disabled=false;b.textContent='نشر الريل';return}
+        o.remove();reelsView()}};
+    v.onerror=()=>toast('الفيديو ده مش مدعوم')};
+  f.click();
+}
+
+let dmPoll=null,dmUnread=0;
+async function pollDm(){if(!me)return;const {count}=await sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient',me.id).eq('read',false);dmUnread=count||0;const b=document.getElementById('mb');if(b){b.textContent=dmUnread;b.style.display=dmUnread?'':'none'}}
+async function msgsView(){
+  clearInterval(dmPoll);
+  shell('<div class="empty">...</div>');
+  const {data}=await sb.from('messages').select('*').or(`sender.eq.${me.id},recipient.eq.${me.id}`).order('created_at',{ascending:false}).limit(300);
+  const by={};(data||[]).forEach(m=>{const o=m.sender===me.id?m.recipient:m.sender;if(blocked.has(o))return;(by[o]=by[o]||{last:m,un:0});if(m.recipient===me.id&&!m.read)by[o].un++});
+  const ids=Object.keys(by);let ps={};
+  if(ids.length){const {data:pr}=await sb.from('profiles').select(PSEL).in('id',ids);(pr||[]).forEach(p=>ps[p.id]=p)}
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div class="nm">💬 الرسايل</div><button class="s" id="nm">رسالة جديدة</button></div>`+(ids.map(o=>{const c=by[o],p=ps[o];if(!p)return'';return `<div class="card pad row" data-chat="${o}" style="cursor:pointer">${av(p)}<div style="flex:1;margin-inline-start:10px;min-width:0"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${c.un?'font-weight:700;color:var(--tx)':''}">${c.last.sender===me.id?'إنت: ':''}${esc(c.last.content)}</div></div><div class="un">${ago(c.last.created_at)}</div>${c.un?`<span class="badge" style="position:static;margin-inline-start:6px">${c.un}</span>`:''}</div>`}).join('')||'<div class="empty">مفيش رسايل لسه. ابدأ محادثة من "رسالة جديدة" أو من بروفايل أي حد.</div>');
+  document.getElementById('nm').onclick=()=>go('people');
+  $.querySelectorAll('[data-chat]').forEach(e=>e.onclick=()=>chatView(e.dataset.chat));
+  pollDm();
+}
+async function chatView(o){
+  clearInterval(dmPoll);view='chat';window._chatWith=o;window.scrollTo(0,0);
+  const {data:p}=await sb.from('profiles').select(PSEL).eq('id',o).single();if(!p)return msgsView();
+  shell(`<div class="chat"><div class="card pad row"><button class="g" id="cb">→ رجوع</button><a class="l row" data-u="${o}" style="margin-inline-start:8px">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a></div><div id="cm" class="cmsgs"></div><div class="cin"><input id="ci" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button id="cs">إرسال</button></div></div>`);
+  document.getElementById('cb').onclick=()=>go('msgs');
+  $.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>{viewUser=a.dataset.u;go('user')});
+  const load=async(first)=>{
+    const {data,error}=await sb.from('messages').select('*').or(`and(sender.eq.${me.id},recipient.eq.${o}),and(sender.eq.${o},recipient.eq.${me.id})`).order('created_at',{ascending:false}).limit(200);
+    const box=document.getElementById('cm');if(!box)return clearInterval(dmPoll);if(error){return}
+    lcSet('lc_chat_'+o,data);
+    const near=first||box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    box.innerHTML=(data||[]).slice().reverse().map(m=>`<div class="mrow ${m.sender===me.id?'me':''}"><div class="mb">${esc(m.content)}<div class="mt">${ago(m.created_at)}${m.sender===me.id&&m.read?' ✓✓':''}</div></div></div>`).join('')||'<div class="empty">ابدأ المحادثة 👋</div>';
+    box.innerHTML+=outbox().filter(x=>x.table==='messages'&&x.row.recipient===o).map(x=>`<div class="mrow me"><div class="mb">${esc(x.row.content)}<div class="mt">⏳ مستني النت</div></div></div>`).join('');
+    if(near)box.scrollTop=box.scrollHeight;
+    if((data||[]).some(m=>m.recipient===me.id&&!m.read)){await sb.from('messages').update({read:true}).eq('sender',o).eq('recipient',me.id).eq('read',false);pollDm()}
+  };
+  await load(true);
+  const send=async()=>{const i=document.getElementById('ci');const v=i.value.trim();if(!v)return;i.value='';const {error}=await ins('messages',{sender:me.id,recipient:o,content:v});if(error){i.value=v;toast(error.code==='42501'?'مش هينفع تبعت لهذا الشخص':error.message)}else load(true)};
+  document.getElementById('cs').onclick=send;document.getElementById('ci').onkeydown=e=>{if(e.key==='Enter')send()};
+  dmPoll=setInterval(()=>{if(view==='chat')load(false);else clearInterval(dmPoll)},5000);
+}
+
+async function loadBlocks(){const {data,error}=await sb.from('blocks').select('blocked').eq('blocker',me.id);if(error){blocked=new Set(lcGet('lc_bl')||[]);return}blocked=new Set((data||[]).map(x=>x.blocked));lcSet('lc_bl',[...blocked])}
 async function pollUnread(){if(!me)return;const {count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);unread=count||0;const b=document.getElementById('nb');if(b){b.textContent=unread;b.style.display=unread?'':'none'}}
 function authView(mode,msg=''){
   const up=mode==='up';
-  $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">لمّة الزمالك</h1>
+  $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
   <p class="mut">مجتمع جمهور الزمالك: بوستات وصور وتوقعات الماتشات.</p>
   ${up?'<input id="dn" placeholder="الاسم">':''}
   <input id="un" dir="ltr" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="none" autocomplete="username">
@@ -112,14 +245,14 @@ function authView(mode,msg=''){
     init();
   };
 }
-const TABS=[['feed','🏠','الرئيسية'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['notif','🔔','إشعارات'],['me','👤','أنا']];
+const TABS=[['feed','🏠','الرئيسية'],['reels','🎬','ريلز'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['notif','🔔','إشعارات'],['msgs','💬','رسايل'],['me','👤','أنا']];
 function shell(inner){
-  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">لمّة الزمالك</h1><button class="g" id="rf">تحديث ⟳</button></div>
-  <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people')||(view==='post'&&t[0]==='feed'))?'on':''}"><i>${t[1]}</i>${t[2]}${t[0]==='notif'?`<span class="badge" id="nb" style="${unread?'':'display:none'}">${unread}</span>`:''}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
+  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><button class="g" id="rf">تحديث ⟳</button></div>
+  <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people')||(view==='post'&&t[0]==='feed')||(view==='chat'&&t[0]==='msgs'))?'on':''}"><i>${t[1]}</i>${t[2]}${t[0]==='notif'?`<span class="badge" id="nb" style="${unread?'':'display:none'}">${unread}</span>`:''}${t[0]==='msgs'?`<span class="badge" id="mb" style="${dmUnread?'':'display:none'}">${dmUnread}</span>`:''}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,me:profileView,user:profileView,post:postView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
@@ -132,10 +265,12 @@ function postCard(p){
   <div class="acts"><button data-like="${p.id}" style="${mineR?`color:${RX[mineR.kind][2]}`:''}">${mineR?RX[mineR.kind][0]+' '+RX[mineR.kind][1]:'👍 إعجاب'}</button><button data-cm="${p.id}">💬 تعليق</button><button data-share="${p.id}">↪️ مشاركة</button></div><div id="c${p.id}"></div></div>`;
 }
 async function postsHtml(q){
-  let {data,error}=await q;if(error)return `<div class="empty">${esc(error.message)}</div>`;
+  let {data,error}=await q;const ck='lc_'+view+tab+(viewUser||'');let off='';
+  if(error&&isNet(error)&&lcGet(ck)){data=lcGet(ck);error=null;off='<div class="empty" style="padding:8px">📴 أوفلاين، ده آخر فيد اتحمّل</div>'}
+  if(error)return `<div class="empty">${esc(error.message)}</div>`;lcSet(ck,data);
   const full=data.length;data=data.filter(p=>!blocked.has(p.user_id));
   if(!data.length)return '<div class="empty">مفيش بوستات لسه. كن أول واحد!</div>';
-  return data.map(postCard).join('')+(full>=feedLimit?'<div style="text-align:center;padding:12px"><button class="s" id="more">عرض أكثر</button></div>':'');
+  return off+data.map(postCard).join('')+(full>=feedLimit?'<div style="text-align:center;padding:12px"><button class="s" id="more">عرض أكثر</button></div>':'');
 }
 async function setReaction(id,kind){
   const {data}=await sb.from('likes').select('kind').eq('post_id',id).eq('user_id',me.id).maybeSingle();
@@ -169,7 +304,7 @@ function shareSheet(id){
   const url=location.origin+location.pathname+'?p='+id;
   const o=modal(`<div class="nm" style="margin-bottom:8px">مشاركة البوست</div><button class="s" style="width:100%;margin:4px 0" id="s1">↪️ مشاركة على صفحتي</button><button class="s" style="width:100%;margin:4px 0" id="s2">🔗 نسخ / إرسال الرابط</button>`);
   document.getElementById('s1').onclick=async()=>{o.remove();const {error}=await sb.from('posts').insert({user_id:me.id,content:'',shared_post_id:id});toast(error?error.message:'اتشارك على صفحتك')};
-  document.getElementById('s2').onclick=async()=>{o.remove();if(navigator.share){try{await navigator.share({url,title:'لمّة الزمالك'});return}catch(e){return}}try{await navigator.clipboard.writeText(url);toast('اتنسخ الرابط')}catch(e){prompt('انسخ الرابط',url)}};
+  document.getElementById('s2').onclick=async()=>{o.remove();if(navigator.share){try{await navigator.share({url,title:'بيتو'});return}catch(e){return}}try{await navigator.clipboard.writeText(url);toast('اتنسخ الرابط')}catch(e){prompt('انسخ الرابط',url)}};
 }
 async function comments(id){
   const box=document.getElementById('c'+id);if(box.innerHTML&&!box.dataset.re){box.innerHTML='';return}box.dataset.re='';
@@ -184,7 +319,7 @@ async function comments(id){
   box.querySelectorAll('[data-dc]').forEach(b=>b.onclick=async()=>{await sb.from('comments').delete().eq('id',+b.dataset.dc);box.dataset.re='1';comments(id)});
   document.getElementById('cb'+id).onclick=async()=>{const v=document.getElementById('ci'+id).value.trim();if(!v)return;
     const row={post_id:id,user_id:me.id,content:v};if(replyTo[id])row.parent_id=replyTo[id].id;
-    const {error}=await sb.from('comments').insert(row);if(error){toast(error.message);return}delete replyTo[id];
+    const {error}=await ins('comments',row);if(error){toast(error.message);return}delete replyTo[id];
     const cc=box.parentElement.querySelector('.cmcount');if(cc){const n=+cc.dataset.n+1;cc.dataset.n=n;cc.textContent=n+' تعليق'}
     box.dataset.re='1';comments(id)};
 }
@@ -201,7 +336,7 @@ function composer(){
   document.getElementById('ph').onclick=async()=>{const b=await pickImage(1280);if(!b)return;pendingImg=b;document.getElementById('pv').innerHTML=`<div class="prev"><img src="${URL.createObjectURL(b)}"><button id="rmi">✕</button></div>`;document.getElementById('rmi').onclick=()=>{pendingImg=null;document.getElementById('pv').innerHTML=''}};
   document.getElementById('pb').onclick=async()=>{const btn=document.getElementById('pb');const v=nt.value.trim();if(!v&&!pendingImg)return;btn.disabled=true;btn.textContent='...';
     let image_url=null;try{if(pendingImg)image_url=await upload(pendingImg,'')}catch(e){toast('الصورة ما اترفعتش');btn.disabled=false;btn.textContent='نشر';return}
-    const {error}=await sb.from('posts').insert({user_id:me.id,content:v,image_url});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();feedLimit=20;tab='all';feedView()}};
+    const {error}=await ins('posts',{user_id:me.id,content:v,image_url});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();feedLimit=20;tab='all';feedView()}};
 }
 async function storiesHtml(){
   const since=new Date(Date.now()-864e5).toISOString();
@@ -287,7 +422,7 @@ async function profileView(){
   const isF=(ff||[]).length>0,back=(bf||[]).length>0;const cv=safeImg(p.cover_url);
   document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="cover" style="${cv?`background-image:url('${cv}')`:''}"></div><div class="pad" style="margin-top:-56px"><div>${av(p,'b')}</div><div class="nm" style="font-size:22px;margin-top:6px">${esc(p.display_name||p.username)} ${isF&&back?'<span class="pill">أصدقاء</span>':''}</div><div class="un">@${esc(p.username)}</div>
   <p>${esc(p.bio)||'<span class="mut">مفيش نبذة</span>'}</p><div class="row mut"><span><b style="color:var(--tx)">${fo||0}</b> متابِع</span><span><b style="color:var(--tx)">${fg||0}</b> بيتابع</span></div><br>
-  ${mine?'<button class="o" id="ed">تعديل البروفايل</button> <button class="s" id="st">⚙️ إعدادات</button> <button class="g" id="lo">خروج</button>':`<button class="${isF?'s':''}" id="fb">${isF?'بتتابعه':'متابعة'}</button> <button class="g" id="bk">${blocked.has(id)?'إلغاء الحظر':'حظر'}</button>`}<div id="edit"></div></div>
+  ${mine?'<button class="o" id="ed">تعديل البروفايل</button> <button class="s" id="st">⚙️ إعدادات</button> <button class="g" id="lo">خروج</button>':`<button class="${isF?'s':''}" id="fb">${isF?'بتتابعه':'متابعة'}</button> <button class="o" id="dm">💬 رسالة</button> <button class="g" id="bk">${blocked.has(id)?'إلغاء الحظر':'حظر'}</button>`}<div id="edit"></div></div>
   <div class="ptabs"><div data-pt="posts" class="${ptab==='posts'?'on':''}">المنشورات</div><div data-pt="photos" class="${ptab==='photos'?'on':''}">الصور</div></div></div><div id="list"></div>`;
   document.querySelectorAll('[data-pt]').forEach(e=>e.onclick=()=>{ptab=e.dataset.pt;profileView()});
   if(mine){document.getElementById('ed').onclick=()=>{document.getElementById('edit').innerHTML=`<input id="en" value="${esc(p.display_name)}" placeholder="الاسم"><textarea id="eb" maxlength="160" placeholder="نبذة">${esc(p.bio)}</textarea><div class="row"><button class="s" id="pa">📷 صورة البروفايل</button><button class="s" id="pc">🖼️ صورة الغلاف</button></div><br><button id="es">حفظ</button>`;
@@ -297,7 +432,7 @@ async function profileView(){
       const {data}=await sb.from('profiles').select('*').eq('id',me.id).single();me=data;profileView()}};
     document.getElementById('st').onclick=settings;
     document.getElementById('lo').onclick=async()=>{await sb.auth.signOut();me=null;authView('in')}}
-  else{document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
+  else{document.getElementById('dm').onclick=()=>{if(blocked.has(id))return toast('إلغي الحظر الأول');chatView(id)};document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
   const L=document.getElementById('list');
   if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
   else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(feedLimit));bind()}
