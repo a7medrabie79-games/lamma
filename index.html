@@ -200,7 +200,7 @@ async function msgsView(){
 async function chatView(o){
   clearInterval(dmPoll);view='chat';window._chatWith=o;window.scrollTo(0,0);
   const {data:p}=await sb.from('profiles').select(PSEL).eq('id',o).single();if(!p)return msgsView();
-  shell(`<div class="chat"><div class="card pad row"><button class="g" id="cb">→ رجوع</button><a class="l row" data-u="${o}" style="margin-inline-start:8px">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a></div><div id="cm" class="cmsgs"></div><div class="cin"><input id="ci" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button id="cs">إرسال</button></div></div>`);
+  shell(`<div class="chat"><div class="card pad row"><button class="g" id="cb">→ رجوع</button><a class="l row" data-u="${o}" style="margin-inline-start:8px">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a></div><div id="cm" class="cmsgs"></div><div class="cin"><input id="ci" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button id="cmic" class="g" title="رسالة صوتية">🎤</button><button id="cs">إرسال</button></div></div>`);
   document.getElementById('cb').onclick=()=>go('msgs');
   $.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>{viewUser=a.dataset.u;go('user')});
   const load=async(first)=>{
@@ -208,13 +208,35 @@ async function chatView(o){
     const box=document.getElementById('cm');if(!box)return clearInterval(dmPoll);if(error){return}
     lcSet('lc_chat_'+o,data);
     const near=first||box.scrollHeight-box.scrollTop-box.clientHeight<80;
-    box.innerHTML=(data||[]).slice().reverse().map(m=>`<div class="mrow ${m.sender===me.id?'me':''}"><div class="mb">${esc(m.content)}<div class="mt">${ago(m.created_at)}${m.sender===me.id&&m.read?' ✓✓':''}</div></div></div>`).join('')||'<div class="empty">ابدأ المحادثة 👋</div>';
+    box.innerHTML=(data||[]).slice().reverse().map(m=>`<div class="mrow ${m.sender===me.id?'me':''}"><div class="mb">${m.audio_url?`<audio controls preload="none" src="${esc(m.audio_url)}" style="max-width:100%;height:36px"></audio>`:esc(m.content)}<div class="mt">${m.audio_url&&m.audio_secs?m.audio_secs+"ث · ":""}${ago(m.created_at)}${m.sender===me.id&&m.read?' ✓✓':''}</div></div></div>`).join('')||'<div class="empty">ابدأ المحادثة 👋</div>';
     box.innerHTML+=outbox().filter(x=>x.table==='messages'&&x.row.recipient===o).map(x=>`<div class="mrow me"><div class="mb">${esc(x.row.content)}<div class="mt">⏳ مستني النت</div></div></div>`).join('');
     if(near)box.scrollTop=box.scrollHeight;
     if((data||[]).some(m=>m.recipient===me.id&&!m.read)){await sb.from('messages').update({read:true}).eq('sender',o).eq('recipient',me.id).eq('read',false);pollDm()}
   };
   await load(true);
   const send=async()=>{const i=document.getElementById('ci');const v=i.value.trim();if(!v)return;i.value='';const {error}=await ins('messages',{sender:me.id,recipient:o,content:v});if(error){i.value=v;toast(error.code==='42501'?'مش هينفع تبعت لهذا الشخص':error.message)}else load(true)};
+  const micClick=async()=>{
+    if(!navigator.mediaDevices||!window.MediaRecorder)return toast('المتصفح ده مش بيدعم التسجيل');
+    let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('لازم تسمح بالميكروفون')}
+    const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    const rec=new MediaRecorder(st,mt?{mimeType:mt}:{});const ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+    const cin=document.querySelector('.cin');const old=cin.innerHTML;let t0=Date.now(),cancel=false;
+    cin.innerHTML='<span style="flex:1;color:#e41e3f;font-weight:700">⏺ بيسجل <span id="rt">0:00</span></span><button class="g" id="rc">إلغاء</button><button id="rs">إرسال 🎤</button>';
+    const tk=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);const e=document.getElementById('rt');if(e)e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=120)rec.state==='recording'&&rec.stop()},500);
+    const restore=()=>{clearInterval(tk);st.getTracks().forEach(x=>x.stop());const c=document.querySelector('.cin');if(c){c.innerHTML=old;rewire()}};
+    rec.onstop=async()=>{const secs=Math.max(1,Math.round((Date.now()-t0)/1000));restore();if(cancel||!ch.length)return;
+      const base=(rec.mimeType||mt||'audio/webm').split(';')[0];const ext=base.includes('mp4')?'m4a':base.includes('ogg')?'ogg':'webm';
+      const blob=new Blob(ch,{type:base});if(blob.size>5000000)return toast('التسجيل كبير');
+      if(!navigator.onLine)return toast('محتاج نت عشان تبعت صوت');
+      const path=`${me.id}/${Date.now()}.${ext}`;toast('بيتبعت...');
+      const {error:ue}=await sb.storage.from('voice').upload(path,blob,{contentType:base});if(ue)return toast(ue.message);
+      const url=sb.storage.from('voice').getPublicUrl(path).data.publicUrl;
+      const {error}=await sb.from('messages').insert({sender:me.id,recipient:o,content:'🎤 رسالة صوتية',audio_url:url,audio_secs:secs});
+      if(error)toast(error.code==='42501'?'مش هينفع تبعت لهذا الشخص':error.message);else load(true)};
+    document.getElementById('rc').onclick=()=>{cancel=true;rec.stop()};document.getElementById('rs').onclick=()=>rec.stop();rec.start();
+  };
+  document.getElementById('cmic').onclick=micClick;
+  const rewire=()=>{document.getElementById('cs').onclick=send;document.getElementById('ci').onkeydown=e=>{if(e.key==='Enter')send()};document.getElementById('cmic').onclick=micClick};
   document.getElementById('cs').onclick=send;document.getElementById('ci').onkeydown=e=>{if(e.key==='Enter')send()};
   dmPoll=setInterval(()=>{if(view==='chat')load(false);else clearInterval(dmPoll)},5000);
 }
@@ -443,6 +465,7 @@ async function settings(){
   document.getElementById('edit').innerHTML=`<hr style="border:0;border-top:1px solid var(--line)"><div class="nm">تغيير كلمة السر</div><input id="np" type="password" dir="ltr" placeholder="كلمة السر الجديدة (6 على الأقل)" autocomplete="new-password"><button id="cp">حفظ</button>
   <p class="mut" style="font-size:13px">لو نسيت كلمة السر ومش داخل، ابعت اسم المستخدم لصاحب التطبيق وهيعمل لك كلمة جديدة.</p>
   ${deferred?'<button class="o" id="ins">📲 ثبّت التطبيق</button>':''}
+  <a class="l" href="install.html" style="display:block;margin:8px 0">📥 طرق التثبيت وتحميل تطبيق أندرويد (APK)</a>
   <div class="nm" style="margin-top:12px">المحظورين</div>${bl.length?bl.map(i=>`<div class="row sp" style="padding:6px 0"><span>${esc((names[i]||{}).display_name||(names[i]||{}).username||'')}</span><button class="g" data-ub="${i}">إلغاء الحظر</button></div>`).join(''):'<div class="mut">مفيش</div>'}`;
   document.getElementById('cp').onclick=async()=>{const v=document.getElementById('np').value;if(v.length<6){toast('كلمة السر قصيرة');return}const {error}=await sb.auth.updateUser({password:v});toast(error?'حصل خطأ':'اتغيرت كلمة السر');if(!error)document.getElementById('np').value=''};
   const ins=document.getElementById('ins');if(ins)ins.onclick=()=>deferred.prompt();
