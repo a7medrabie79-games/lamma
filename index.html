@@ -113,7 +113,7 @@ async function init(){
   me=data;await loadBlocks();offBar();flushOutbox();
   const pid=new URLSearchParams(location.search).get('p');
   const rid=new URLSearchParams(location.search).get('r');if(rid){reelStart=+rid;go('reels')}else if(pid){viewPost=+pid;go('post')}else go('feed');
-  pollUnread();pollDm();setInterval(pollUnread,40000);setInterval(pollDm,40000);
+  startCallListener();pollUnread();pollDm();setInterval(pollUnread,40000);setInterval(pollDm,40000);
 }
 let reelMuted=true,reelStart=null;
 async function reelsView(){
@@ -200,8 +200,9 @@ async function msgsView(){
 async function chatView(o){
   clearInterval(dmPoll);view='chat';window._chatWith=o;window.scrollTo(0,0);
   const {data:p}=await sb.from('profiles').select(PSEL).eq('id',o).single();if(!p)return msgsView();
-  shell(`<div class="chat"><div class="card pad row"><button class="g" id="cb">→ رجوع</button><a class="l row" data-u="${o}" style="margin-inline-start:8px">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a></div><div id="cm" class="cmsgs"></div><div class="cin"><input id="ci" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button id="cmic" class="g" title="رسالة صوتية">🎤</button><button id="cs">إرسال</button></div></div>`);
+  shell(`<div class="chat"><div class="card pad row"><button class="g" id="cb">→ رجوع</button><a class="l row" data-u="${o}" style="margin-inline-start:8px">${av(p,'sm')}<b style="margin-inline-start:8px">${esc(p.display_name||p.username)}</b></a><span style="flex:1"></span><button class="g" id="callA">📞</button><button class="g" id="callV">🎥</button></div><div id="cm" class="cmsgs"></div><div class="cin"><input id="ci" maxlength="1000" placeholder="اكتب رسالة..." autocomplete="off"><button id="cmic" class="g" title="رسالة صوتية">🎤</button><button id="cs">إرسال</button></div></div>`);
   document.getElementById('cb').onclick=()=>go('msgs');
+  document.getElementById('callA').onclick=()=>startCall(o,p.display_name||p.username,false);document.getElementById('callV').onclick=()=>startCall(o,p.display_name||p.username,true);
   $.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>{viewUser=a.dataset.u;go('user')});
   const load=async(first)=>{
     const {data,error}=await sb.from('messages').select('*').or(`and(sender.eq.${me.id},recipient.eq.${o}),and(sender.eq.${o},recipient.eq.${me.id})`).order('created_at',{ascending:false}).limit(200);
@@ -239,6 +240,72 @@ async function chatView(o){
   const rewire=()=>{document.getElementById('cs').onclick=send;document.getElementById('ci').onkeydown=e=>{if(e.key==='Enter')send()};document.getElementById('cmic').onclick=micClick};
   document.getElementById('cs').onclick=send;document.getElementById('ci').onkeydown=e=>{if(e.key==='Enter')send()};
   dmPoll=setInterval(()=>{if(view==='chat')load(false);else clearInterval(dmPoll)},5000);
+}
+
+/* ===== calls (WebRTC, signaling via Supabase Realtime broadcast) ===== */
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}].concat(window.TURN_SERVERS||[]);
+let callSt=null,myCh=null;
+async function getIce(){return ICE}
+function sendSig(to,payload){return new Promise(res=>{const ch=sb.channel('call:'+to,{config:{broadcast:{self:false}}});ch.subscribe(s=>{if(s==='SUBSCRIBED'){ch.send({type:'broadcast',event:'sig',payload:Object.assign({from:me.id},payload)}).then(()=>{setTimeout(()=>sb.removeChannel(ch),1500);res()})}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){res()}})})}
+function startCallListener(){if(myCh||!me)return;myCh=sb.channel('call:'+me.id);myCh.on('broadcast',{event:'sig'},({payload:p})=>onSig(p)).subscribe()}
+function callUI(html){let d=document.getElementById('callov');if(!d){d=document.createElement('div');d.id='callov';d.style.cssText='position:fixed;inset:0;z-index:99;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:24px;text-align:center';document.body.appendChild(d)}d.innerHTML=html;return d}
+function endCall(notify=true,msg){
+  const s=callSt;callSt=null;if(!s)return;clearTimeout(s.tm);
+  try{if(notify)sendSig(s.peer,{t:'bye'})}catch(e){}
+  try{s.pc&&s.pc.close()}catch(e){}try{s.stream&&s.stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  const d=document.getElementById('callov');if(d)d.remove();if(msg)toast(msg);
+}
+function callScreen(s,status){
+  const d=callUI(`<div style="font-size:18px;margin-top:20px"><b>${esc(s.name)}</b><div id="cst" style="opacity:.8;margin-top:6px">${status}</div></div>
+  <div style="position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center"><video id="rv" autoplay playsinline style="max-width:100%;max-height:100%;border-radius:12px;background:#222;${s.video?'':'display:none'}"></video>${s.video?'':'<div style="font-size:72px">'+(s.video?'':'🎧')+'</div>'}<video id="lv" autoplay playsinline muted style="position:absolute;bottom:8px;left:8px;width:90px;border-radius:10px;background:#333;${s.video?'':'display:none'}"></video></div>
+  <div style="display:flex;gap:14px;margin-bottom:16px" id="cbt"></div>`);
+  const b=d.querySelector('#cbt');
+  if(s.state==='in'&&!s.answered){b.innerHTML='<button id="ca" style="background:#31a24c;color:#fff;border-radius:50%;width:64px;height:64px;font-size:26px">📞</button><button id="cd" style="background:#e41e3f;color:#fff;border-radius:50%;width:64px;height:64px;font-size:26px">✖</button>';d.querySelector('#ca').onclick=()=>acceptCall();d.querySelector('#cd').onclick=()=>endCall(true)}
+  else{b.innerHTML='<button id="cm2" style="background:#444;color:#fff;border-radius:50%;width:56px;height:56px;font-size:22px">🎤</button>'+(s.video?'<button id="cv2" style="background:#444;color:#fff;border-radius:50%;width:56px;height:56px;font-size:22px">📷</button>':'')+'<button id="ce" style="background:#e41e3f;color:#fff;border-radius:50%;width:56px;height:56px;font-size:22px">✖</button>';
+    d.querySelector('#ce').onclick=()=>endCall(true);
+    d.querySelector('#cm2').onclick=e=>{const t=s.stream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'🎤':'🔇'}};
+    const cv=d.querySelector('#cv2');if(cv)cv.onclick=e=>{const t=s.stream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;e.target.textContent=t.enabled?'📷':'🚫'}}}
+  if(s.stream){const lv=d.querySelector('#lv');if(lv)lv.srcObject=s.stream}
+  if(s.remote){const rv=d.querySelector('#rv');if(rv){rv.srcObject=s.remote;rv.style.display='';rv.play&&rv.play().catch(()=>{})}}
+}
+async function mkPc(s){
+  const pc=new RTCPeerConnection({iceServers:await getIce()});s.pc=pc;s.pendIce=[];
+  pc.onicecandidate=e=>{if(e.candidate)sendSig(s.peer,{t:'ice',c:e.candidate})};
+  pc.ontrack=e=>{s.remote=e.streams[0];const rv=document.getElementById('rv');if(rv){rv.srcObject=s.remote;rv.style.display=s.video?'':'none';rv.play&&rv.play().catch(()=>{})}};
+  pc.onconnectionstatechange=()=>{if(!callSt||callSt!==s)return;const st=pc.connectionState;const e=document.getElementById('cst');
+    if(st==='connected'){clearTimeout(s.tm);if(e)e.textContent='متصل ✅'}
+    if(st==='failed'){endCall(true,'المكالمة فشلت (النت أو الشبكة مش بتسمح)')}
+    if(st==='disconnected'&&e)e.textContent='النت ضعيف...'};
+  s.stream.getTracks().forEach(t=>pc.addTrack(t,s.stream));return pc;
+}
+async function getMedia(video){try{return await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:'user'}:false})}catch(e){toast('لازم تسمح بالميكروفون'+(video?' والكاميرا':''));return null}}
+async function startCall(o,name,video){
+  if(callSt)return toast('إنت في مكالمة');if(!window.RTCPeerConnection||!navigator.mediaDevices)return toast('المتصفح ده مش بيدعم المكالمات');
+  if(!navigator.onLine)return toast('محتاج نت');if(blocked.has(o))return toast('إلغي الحظر الأول');
+  const stream=await getMedia(video);if(!stream)return;
+  const s=callSt={peer:o,name,video,state:'out',stream,answered:false};callScreen(s,'بيرن... 📞');
+  s.tm=setTimeout(()=>{if(callSt===s&&!s.connected)endCall(true,'مفيش رد')},45000);
+  const pc=await mkPc(s);const off=await pc.createOffer();await pc.setLocalDescription(off);
+  await sendSig(o,{t:'offer',sdp:off.sdp,video,name:(me.display_name||me.username)});
+}
+async function acceptCall(){
+  const s=callSt;if(!s||s.state!=='in')return;const stream=await getMedia(s.video);if(!stream){endCall(true);return}
+  s.stream=stream;s.answered=true;callScreen(s,'بيتصل...');
+  const pc=await mkPc(s);await pc.setRemoteDescription({type:'offer',sdp:s.offerSdp});
+  for(const c of s.pendIce.splice(0))try{await pc.addIceCandidate(c)}catch(e){}
+  const an=await pc.createAnswer();await pc.setLocalDescription(an);await sendSig(s.peer,{t:'answer',sdp:an.sdp});
+}
+async function onSig(p){
+  if(!p||!me||p.from===me.id)return;
+  if(p.t==='offer'){
+    if(blocked.has(p.from))return;
+    if(callSt){await sendSig(p.from,{t:'bye',busy:true});return}
+    const s=callSt={peer:p.from,name:p.name||'مجهول',video:!!p.video,state:'in',offerSdp:p.sdp,pendIce:[],answered:false};
+    callScreen(s,p.video?'مكالمة فيديو واردة 🎥':'مكالمة صوتية واردة 📞');s.tm=setTimeout(()=>{if(callSt===s&&!s.answered)endCall(true)},45000);return}
+  if(!callSt||callSt.peer!==p.from)return;const s=callSt;
+  if(p.t==='answer'&&s.pc&&s.state==='out'){await s.pc.setRemoteDescription({type:'answer',sdp:p.sdp});s.connected=false;for(const c of s.pendIce.splice(0))try{await s.pc.addIceCandidate(c)}catch(e){}const e=document.getElementById('cst');if(e)e.textContent='بيتصل...'}
+  else if(p.t==='ice'){if(s.pc&&s.pc.remoteDescription){try{await s.pc.addIceCandidate(p.c)}catch(e){}}else s.pendIce.push(p.c)}
+  else if(p.t==='bye'){endCall(false,p.busy?'الطرف التاني في مكالمة':'المكالمة خلصت')}
 }
 
 async function loadBlocks(){const {data,error}=await sb.from('blocks').select('blocked').eq('blocker',me.id);if(error){blocked=new Set(lcGet('lc_bl')||[]);return}blocked=new Set((data||[]).map(x=>x.blocked));lcSet('lc_bl',[...blocked])}
