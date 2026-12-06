@@ -29,6 +29,7 @@ const LEAGUES = [
   [4332, 'Italian Serie A'],
   [4334, 'French Ligue 1'],
   [4344, 'Portuguese Primeira Liga'],
+  [4339, 'Turkish Super Lig'],
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
