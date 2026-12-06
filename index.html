@@ -360,6 +360,38 @@ async function savedView(){
   document.getElementById('main').innerHTML='<div class="card pad"><div class="nm">🔖 المحفوظات</div></div>'+(posts.map(postCard).join('')||'<div class="empty">مفيش بوستات محفوظة. دوس "🔖 حفظ" تحت أي بوست.</div>');bind();
 }
 
+
+function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button></div>`}
+function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>go(b.dataset.hub))}
+async function eventsView(){
+  shell('<div class="empty">...</div>');
+  const [{data:es},{data:rs}]=await Promise.all([
+    sb.from('events').select('*,profiles!events_host_fkey(id,username,display_name,avatar_url),event_going(user_id,status)').order('starts_at',{ascending:true}).limit(100),
+    sb.from('event_going').select('event_id,status').eq('user_id',me.id)]);
+  const mine={};(rs||[]).forEach(r=>mine[r.event_id]=r.status);
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📅 المناسبات</div><div class="un">لقاءات ومشاهدة ماتشات</div></div><button id="ne">➕ مناسبة</button></div>`+hubBar('events')+((es||[]).length?(es||[]).map(e=>{
+    const g=(e.event_going||[]).filter(x=>x.status==='going').length,i2=(e.event_going||[]).filter(x=>x.status==='interested').length,st=mine[e.id];
+    return `<div class="card pad" data-e="${e.id}"><div class="nm" style="font-size:17px">${esc(e.title)}</div><div class="un">📅 ${fmt(e.starts_at)}</div>${e.place?`<div class="un">📍 ${esc(e.place)}</div>`:''}${e.description?`<div style="margin-top:4px">${esc(e.description)}</div>`:''}<div class="un" style="margin-top:4px">✅ ${g} هحضر · ⭐ ${i2} مهتم</div><div class="row" style="margin-top:6px;gap:6px"><button class="${st==='going'?'s':''}" data-go="${e.id}">${st==='going'?'هحضر ✓':'هحضر'}</button><button class="${st==='interested'?'s':''}" data-int="${e.id}">${st==='interested'?'مهتم ✓':'مهتم'}</button>${e.host===me.id?`<button class="g" data-edel="${e.id}">حذف</button>`:''}</div></div>`}).join(''):'<div class="empty">مفيش مناسبات لسه. اعمل أول مناسبة!</div>');
+  document.getElementById('ne').onclick=newEvent;bindHub();
+  const setStatus=async(id,status,cur)=>{if(cur===status){await sb.from('event_going').delete().eq('event_id',id).eq('user_id',me.id)}else{const {error}=await sb.from('event_going').upsert({event_id:id,user_id:me.id,status});if(error){toast('حصل خطأ');return}}eventsView()};
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setStatus(+b.dataset.go,'going',mine[+b.dataset.go]));
+  document.querySelectorAll('[data-int]').forEach(b=>b.onclick=()=>setStatus(+b.dataset.int,'interested',mine[+b.dataset.int]));
+  document.querySelectorAll('[data-edel]').forEach(b=>b.onclick=async()=>{if(!confirm('تحذف المناسبة؟'))return;await sb.from('events').delete().eq('id',+b.dataset.edel);toast('اتحذفت');eventsView()});
+}
+function newEvent(){
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">مناسبة جديدة</div><button class="g" id="ex">✕</button></div>
+  <input id="et" maxlength="120" placeholder="اسم المناسبة"><input id="ep" maxlength="80" placeholder="المكان"><input id="edt" type="datetime-local"><textarea id="ed" maxlength="300" placeholder="تفاصيل"></textarea>
+  <button style="width:100%;margin-top:8px" id="ec">إنشاء</button>`);
+  document.getElementById('ex').onclick=()=>o.remove();
+  document.getElementById('ec').onclick=async()=>{
+    const title=document.getElementById('et').value.trim(),place=document.getElementById('ep').value.trim(),dt=document.getElementById('edt').value,desc=document.getElementById('ed').value.trim();
+    if(title.length<2){toast('اكتب اسم المناسبة');return}
+    if(!dt){toast('اختار التاريخ والوقت');return}
+    const {error}=await sb.from('events').insert({title,place:place||null,starts_at:new Date(dt).toISOString(),description:desc||null,host:me.id});
+    if(error){toast(error.message);return}
+    o.remove();toast('اتضافت المناسبة');eventsView();
+  };
+}
 async function groupsView(){
   shell('<div class="empty">...</div>');
   const [{data:gs},{data:mem}]=await Promise.all([
@@ -367,8 +399,8 @@ async function groupsView(){
     sb.from('group_members').select('group_id').eq('user_id',me.id)]);
   const mine=new Set((mem||[]).map(x=>x.group_id));
   const cnt=g=>{const m=g.group_members;return (Array.isArray(m)?(m[0]&&m[0].count):0)||0};
-  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">🏘️ الجروبات</div><div class="un">جروبات جمهور الزمالك</div></div><button id="ng">➕ اعمل جروب</button></div>`+((gs||[]).length?(gs||[]).map(g=>`<div class="card pad" data-g="${g.id}"><div class="nm" style="font-size:17px">${esc(g.name)}</div>${g.description?`<div class="un">${esc(g.description)}</div>`:''}<div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} عضو</span>${mine.has(g.id)?'<span class="pill">عضو</span>':''}</div></div>`).join(''):'<div class="empty">مفيش جروبات لسه. اعمل أول جروب!</div>');
-  document.getElementById('ng').onclick=newGroup;
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">🏘️ الجروبات</div><div class="un">جروبات جمهور الزمالك</div></div><button id="ng">➕ اعمل جروب</button></div>`+hubBar('groups')+((gs||[]).length?(gs||[]).map(g=>`<div class="card pad" data-g="${g.id}"><div class="nm" style="font-size:17px">${esc(g.name)}</div>${g.description?`<div class="un">${esc(g.description)}</div>`:''}<div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} عضو</span>${mine.has(g.id)?'<span class="pill">عضو</span>':''}</div></div>`).join(''):'<div class="empty">مفيش جروبات لسه. اعمل أول جروب!</div>');
+  document.getElementById('ng').onclick=newGroup;bindHub();
   document.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{window._gid=+e.dataset.g;go('group')});
 }
 function newGroup(){
@@ -437,7 +469,7 @@ function shell(inner){
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
