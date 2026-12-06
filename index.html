@@ -361,7 +361,7 @@ async function savedView(){
 }
 
 
-function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button><button class="${cur==='market'?'':'s'}" data-hub="market">🛒 سوق</button></div>`}
+function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='near'?'':'s'}" data-hub="near">📍 حواليك</button><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button><button class="${cur==='market'?'':'s'}" data-hub="market">🛒 سوق</button></div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>go(b.dataset.hub))}
 async function eventsView(){
   shell('<div class="empty">...</div>');
@@ -400,24 +400,66 @@ async function pagesView(){
     sb.from('page_followers').select('page_id').eq('user_id',me.id)]);
   const mine=new Set((mf||[]).map(x=>x.page_id));
   const cnt=g=>{const m=g.page_followers;return (Array.isArray(m)?(m[0]&&m[0].count):0)||0};
-  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📄 الصفحات</div><div class="un">صفحات جمهور الزمالك</div></div><button id="np">➕ اعمل صفحة</button></div>`+hubBar('pages')+((ps||[]).length?(ps||[]).map(g=>`<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1"><div class="nm" style="font-size:17px">${esc(g.name)}</div><div class="un">${esc(g.category||'')}</div></div></div><div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} متابع</span>${mine.has(g.id)?'<span class="pill">بتتابعها</span>':''}</div></div>`).join(''):'<div class="empty">مفيش صفحات لسه. اعمل أول صفحة!</div>');
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📄 الصفحات</div><div class="un">صفحات جمهور الزمالك</div></div><button id="np">➕ اعمل صفحة</button></div>`+hubBar('pages')+((ps||[]).length?(ps||[]).map(g=>`<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?'<span class="pill">🏪 محل</span>':''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city):''}</div></div></div><div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} متابع</span>${mine.has(g.id)?'<span class="pill">بتتابعها</span>':''}</div></div>`).join(''):'<div class="empty">مفيش صفحات لسه. اعمل أول صفحة!</div>');
   document.getElementById('np').onclick=newPage;bindHub();
   document.querySelectorAll('[data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});
 }
-function newPage(){
-  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">صفحة جديدة</div><button class="g" id="px">✕</button></div>
-  <input id="pn" maxlength="80" placeholder="اسم الصفحة"><input id="pc" maxlength="40" placeholder="النوع (مثال: نادي، قناة، محل)"><textarea id="pa" maxlength="300" placeholder="عن الصفحة"></textarea>
-  <button style="width:100%;margin-top:8px" id="pb2">إنشاء</button>`);
+const CITIES=['طنطا','الزمالك','القاهرة','الجيزة','الإسكندرية','المنصورة','أخرى'];
+const getCity=()=>{try{const c=localStorage.getItem('beto_city');return CITIES.includes(c)?c:'طنطا'}catch(e){return 'طنطا'}};
+const setCity=c=>{try{localStorage.setItem('beto_city',c)}catch(e){}};
+const cityOpts=sel=>CITIES.map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('');
+const cleanPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d='+'+d.slice(1).replace(/\+/g,'');else d=d.replace(/\+/g,'');return d};
+const waNum=s=>{let d=String(s||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='2'+d;return d};
+const validPhone=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=8&&d.length<=15};
+function logEv(pid,k){try{sb.rpc('log_page_event',{pid,k}).then(()=>{},()=>{})}catch(e){}}
+function mcard(g){return `<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1;min-width:0"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?'<span class="pill">🏪 محل</span>':''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city):''}</div></div></div>${g.sells?`<div style="margin-top:6px">${esc(g.sells.slice(0,110))}</div>`:''}${g.hours?`<div class="un" style="margin-top:4px">🕒 ${esc(g.hours)}</div>`:''}</div>`}
+async function nearView(){
+  shell('<div class="empty">...</div>');const city=getCity();
+  const [{data:ms},{data:ls}]=await Promise.all([
+    sb.from('pages').select('*').eq('kind','merchant').eq('city',city).eq('listed',true).order('created_at',{ascending:false}).limit(100),
+    sb.from('listings').select('id,title,price,image_url,created_at,status,seller').eq('city',city).neq('status','sold').order('created_at',{ascending:false}).limit(30)]);
+  const draw=q=>{
+    const f=(ms||[]).filter(g=>!q||[g.name,g.category,g.sells,g.address].join(' ').includes(q));
+    document.getElementById('nl2').innerHTML=(f.length?f.map(mcard).join(''):`<div class="empty">${q?'مفيش نتيجة':'مفيش محلات في '+esc(city)+' لسه.<br>عندك محل أو خدمة؟ سجّلها ببلاش وخلّي الناس تلاقيك.'}</div>`)
+     +((ls||[]).length&&!q?`<div class="card pad"><div class="nm">🛒 إعلانات في ${esc(city)}</div>${(ls||[]).map(l=>`<div class="row sp" style="padding:6px 0"><span>${esc(l.title)}</span><span style="color:var(--blue);font-weight:800">${l.price==null?'':Number(l.price).toLocaleString('ar-EG')+' ج.م'}</span></div>`).join('')}<button class="s" data-hub="market" style="margin-top:6px">افتح السوق</button></div>`:'');
+    document.querySelectorAll('#nl2 [data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});bindHub();
+  };
+  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm" style="font-size:18px">📍 كل اللي حواليك</div><div class="row" style="margin-top:6px"><select id="cty" style="flex:1">${cityOpts(city)}</select></div><input id="nq" placeholder="دوّر على محل أو خدمة" style="margin-top:6px"><button id="nm" style="width:100%;margin-top:6px">🏪 سجّل محلك ببلاش</button></div>`+hubBar('near')+'<div id="nl2"></div>';
+  document.getElementById('cty').onchange=e=>{setCity(e.target.value);nearView()};
+  document.getElementById('nq').oninput=e=>draw(e.target.value.trim());
+  document.getElementById('nm').onclick=()=>pageForm(null,'merchant');
+  bindHub();draw('');
+}
+function pageForm(g,forceKind){
+  const edit=!!g;const kind=edit?g.kind:(forceKind||'community');g=g||{};
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">${edit?'تعديل البيانات':'صفحة جديدة'}</div><button class="g" id="px">✕</button></div>
+  ${edit?'':`<select id="pk"><option value="community" ${kind==='community'?'selected':''}>صفحة عادية (نادي، قناة...)</option><option value="merchant" ${kind==='merchant'?'selected':''}>🏪 محل أو خدمة</option></select>`}
+  <input id="pn" maxlength="80" placeholder="الاسم" value="${esc(g.name||'')}"><input id="pc" maxlength="40" placeholder="النوع (مثال: مطعم، صيدلية، كافيه)" value="${esc(g.category||'')}">
+  <select id="pcy">${cityOpts(g.city||getCity())}</select>
+  <textarea id="pa" maxlength="300" placeholder="عن الصفحة">${esc(g.about||'')}</textarea>
+  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwa" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
+  <button style="width:100%;margin-top:8px" id="pb2">${edit?'حفظ':'إنشاء'}</button>`);
+  const pk=document.getElementById('pk');if(pk)pk.onchange=()=>{document.getElementById('mf').style.display=pk.value==='merchant'?'block':'none'};
   document.getElementById('px').onclick=()=>o.remove();
   document.getElementById('pb2').onclick=async()=>{
-    const name=document.getElementById('pn').value.trim(),cat=document.getElementById('pc').value.trim(),ab=document.getElementById('pa').value.trim();
-    if(name.length<2){toast('اكتب اسم الصفحة');return}
-    const {data,error}=await sb.from('pages').insert({name,category:cat||null,about:ab||null,owner:me.id}).select('id').single();
+    const k=pk?pk.value:kind,v=i=>document.getElementById(i).value.trim();
+    const name=v('pn');if(name.length<2){toast('اكتب الاسم');return}
+    const row={name,category:v('pc')||null,about:v('pa')||null,city:v('pcy')};
+    if(k==='merchant'){
+      const ph=v('pph'),wa=v('pwa');
+      if(!validPhone(ph)){toast('اكتب رقم تليفون صح');return}
+      if(wa&&!validPhone(wa)){toast('رقم الواتساب مش صح');return}
+      Object.assign(row,{address:v('pad')||null,phone:cleanPhone(ph),whatsapp:wa?cleanPhone(wa):null,hours:v('pho')||null,sells:v('pse')||null});
+    }
+    if(edit){const {error}=await sb.from('pages').update(row).eq('id',g.id);if(error){toast(error.message);return}o.remove();toast('اتحفظ');pageView();return}
+    row.kind=k;row.owner=me.id;
+    const {data,error}=await sb.from('pages').insert(row).select('id').single();
     if(error){toast(error.message);return}
     await sb.from('page_followers').insert({page_id:data.id,user_id:me.id});
     o.remove();window._pid=data.id;go('page');
   };
 }
+function newPage(){pageForm(null,'community')}
 async function pageView(){
   const pid=window._pid;shell('<div class="empty">...</div>');
   const [{data:g},{data:ms},{count:mc},{data:mf}]=await Promise.all([
@@ -426,19 +468,37 @@ async function pageView(){
     sb.from('page_followers').select('*',{count:'exact',head:true}).eq('page_id',pid),
     sb.from('page_followers').select('user_id').eq('page_id',pid).eq('user_id',me.id)]);
   if(!g){document.getElementById('main').innerHTML='<div class="empty">الصفحة مش موجودة</div>';return}
-  const joined=(mf||[]).length>0,own=g.owner===me.id;
+  const joined=(mf||[]).length>0,own=g.owner===me.id,mer=g.kind==='merchant';
+  if(!own)logEv(pid,'view');
+  let st={};if(own&&mer){const {data:sd}=await sb.rpc('page_stats',{pid});(sd||[]).forEach(r=>st[r.kind]={w:Number(r.week),t:Number(r.total)})}
+  const sg=k=>st[k]||{w:0,t:0};
   const html=(ms||[]).filter(p=>!blocked.has(p.user_id)).map(postCard).join('')||'<div class="empty">مفيش بوستات على الصفحة لسه</div>';
-  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}<div class="row" style="margin-top:8px">${own?'<button class="s" id="pf">📷 صورة الصفحة</button>':''}${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'}${own?' <button class="g" id="pdel">حذف الصفحة</button>':''} <button class="g" id="pbk">رجوع</button></div></div></div>
-  ${own?`<div class="card pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div class="fake" id="pfk">اكتب حاجة على الصفحة...</div></div></div>`:''}<div id="list">${html}</div>`;
+  const photos=(g.photos||[]).map(safeImg).filter(Boolean);
+  const info=mer?`<div style="margin-top:8px">${g.address?`<div>📍 ${esc(g.address)}${g.city?'، '+esc(g.city):''}</div>`:g.city?`<div>📍 ${esc(g.city)}</div>`:''}${g.hours?`<div>🕒 ${esc(g.hours)}</div>`:''}${g.sells?`<div style="margin-top:4px">🛍️ ${esc(g.sells)}</div>`:''}</div>
+   <div class="row" style="margin-top:8px">${g.phone?`<a class="btn" id="pcall" href="tel:${esc(cleanPhone(g.phone))}" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;background:var(--blue);color:#fff">📞 اتصل</a>`:''}${g.whatsapp?`<a id="pwa" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum(g.whatsapp))}" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;background:#25d366;color:#fff">💬 واتساب</a>`:''}</div>
+   ${photos.length?`<div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px">${photos.map((u,i)=>`<span style="position:relative;flex:none"><img src="${u}" style="width:120px;height:120px;object-fit:cover;border-radius:10px">${own?`<button class="g" data-rph="${i}" style="position:absolute;top:2px;left:2px;background:#fffc">🗑️</button>`:''}</span>`).join('')}</div>`:''}`:'';
+  const stats=own&&mer?`<div class="card pad" style="border:1px dashed var(--line)"><div class="nm">📊 إحصائيات صفحتك (ليك بس)</div><div class="un">آخر ٧ أيام / الإجمالي</div>
+   <div class="row sp" style="margin-top:6px"><span>👁️ مشاهدات (أشخاص مختلفين)</span><b>${sg('view').w} / ${sg('view').t}</b></div>
+   <div class="row sp"><span>📞 دوسات على زر الاتصال</span><b>${sg('call').w} / ${sg('call').t}</b></div>
+   <div class="row sp"><span>💬 دوسات على زر واتساب</span><b>${sg('whatsapp').w} / ${sg('whatsapp').t}</b></div>
+   <div class="mut" style="font-size:12px;margin-top:6px">ده عدد الدوسات على الأزرار بس. مش معناه إن مكالمة اتعملت أو إن حد اشترى. كل شخص بيتحسب مرة في اليوم.</div></div>`:'';
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad">${g.listed?'':'<div class="pill" style="margin-bottom:6px">🙈 الصفحة مخفية عن الناس</div>'}<div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}${info}<div class="row" style="margin-top:8px;flex-wrap:wrap">${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'} <button class="g" id="pbk">رجوع</button></div>
+  ${own?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="s" id="pf">📷 صورة الصفحة</button>${mer&&photos.length<6?' <button class="s" id="pph2">🖼️ أضف صورة</button>':''} <button class="s" id="ped">✏️ تعديل</button> <button class="s" id="plist">${g.listed?'🙈 إخفاء':'👁️ إظهار'}</button> <button class="g" id="pdel">حذف</button></div>`:''}</div></div>
+  ${stats}${own?`<div class="card pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div class="fake" id="pfk">اكتب حاجة على الصفحة...</div></div></div>`:''}<div id="list">${html}</div>`;
   bind();
   const pfk=document.getElementById('pfk');if(pfk)pfk.onclick=()=>composer(null,pid);
-  document.getElementById('pbk').onclick=pagesView;
+  document.getElementById('pbk').onclick=()=>mer&&g.city?nearView():pagesView();
+  const pc=document.getElementById('pcall');if(pc)pc.addEventListener('click',()=>{if(!own)logEv(pid,'call')});
+  const pw=document.getElementById('pwa');if(pw)pw.addEventListener('click',()=>{if(!own)logEv(pid,'whatsapp')});
   const pj=document.getElementById('pj');if(pj)pj.onclick=async()=>{const {error}=await sb.from('page_followers').insert({page_id:pid,user_id:me.id});if(error){toast('حصل خطأ');return}toast('بتتابع الصفحة');pageView()};
   const pu=document.getElementById('pu');if(pu)pu.onclick=async()=>{await sb.from('page_followers').delete().eq('page_id',pid).eq('user_id',me.id);toast('ألغيت المتابعة');pageView()};
   const pf=document.getElementById('pf');if(pf)pf.onclick=async()=>{const b=await pickImage(512);if(!b)return;try{const u=await upload(b,'pg-');const {error}=await sb.from('pages').update({avatar_url:u}).eq('id',pid);if(error)throw error;toast('اتغيرت');pageView()}catch(e){toast('ما اترفعتش')}};
+  const pp=document.getElementById('pph2');if(pp)pp.onclick=async()=>{const b=await pickImage(1000);if(!b)return;try{const u=await upload(b,'pm-');const {error}=await sb.from('pages').update({photos:[...(g.photos||[]),u]}).eq('id',pid);if(error)throw error;toast('اتضافت');pageView()}catch(e){toast('ما اترفعتش')}};
+  document.querySelectorAll('[data-rph]').forEach(b=>b.onclick=async()=>{const ph=(g.photos||[]).filter((_,i)=>i!==+b.dataset.rph);await sb.from('pages').update({photos:ph}).eq('id',pid);pageView()});
+  const pe=document.getElementById('ped');if(pe)pe.onclick=()=>pageForm(g);
+  const pl=document.getElementById('plist');if(pl)pl.onclick=async()=>{await sb.from('pages').update({listed:!g.listed}).eq('id',pid);toast(g.listed?'اتخفت':'ظهرت');pageView()};
   const pdel=document.getElementById('pdel');if(pdel)pdel.onclick=async()=>{if(!confirm('تحذف الصفحة وكل بوستاتها؟'))return;await sb.from('pages').delete().eq('id',pid);go('pages')};
 }
-
 async function marketView(){
   shell('<div class="empty">...</div>');
   const {data:ls}=await sb.from('listings').select('*,profiles!listings_seller_fkey(id,username,display_name,avatar_url)').order('created_at',{ascending:false}).limit(100);
@@ -465,7 +525,7 @@ function newListing(){
     const title=document.getElementById('lt').value.trim(),price=document.getElementById('lp').value,desc=document.getElementById('ld').value.trim();
     if(title.length<2){toast('اكتب اسم الحاجة');return}
     let url=null;if(img){try{url=await upload(img,'ls-')}catch(e){toast('الصورة ما اترفعتش');return}}
-    const {error}=await sb.from('listings').insert({title,price:price===''?null:Number(price),description:desc||null,image_url:url,seller:me.id});
+    const {error}=await sb.from('listings').insert({title,price:price===''?null:Number(price),description:desc||null,image_url:url,seller:me.id,city:getCity()});
     if(error){toast(error.message);return}
     o.remove();toast('اتنشر الإعلان');marketView();
   };
@@ -525,7 +585,7 @@ function authView(mode,msg=''){
   <input id="pw" type="password" dir="ltr" placeholder="كلمة السر (6 حروف على الأقل)" autocomplete="${up?'new-password':'current-password'}">
   <div class="err" id="er">${msg}</div>
   <button style="width:100%;padding:12px" id="go">${up?'إنشاء حساب':'دخول'}</button>
-  <p style="text-align:center"><button class="g" id="sw">${up?'عندي حساب، دخول':'مفيش حساب؟ سجّل'}</button></p></div>`;
+  <p class="mut" style="text-align:center;font-size:12px"><a class="l" href="privacy.html">الخصوصية</a> · <a class="l" href="terms.html">الشروط</a></p><p style="text-align:center"><button class="g" id="sw">${up?'عندي حساب، دخول':'مفيش حساب؟ سجّل'}</button></p></div>`;
   document.getElementById('sw').onclick=()=>authView(up?'in':'up');
   document.getElementById('go').onclick=async()=>{
     const u=document.getElementById('un').value.trim().toLowerCase(),p=document.getElementById('pw').value,er=document.getElementById('er');
@@ -547,7 +607,7 @@ function shell(inner){
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView,market:marketView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView,market:marketView,near:nearView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),pages(name,avatar_url,owner),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
@@ -759,7 +819,7 @@ async function settings(){
   document.getElementById('edit').innerHTML=`<hr style="border:0;border-top:1px solid var(--line)"><div class="nm">تغيير كلمة السر</div><input id="np" type="password" dir="ltr" placeholder="كلمة السر الجديدة (6 على الأقل)" autocomplete="new-password"><button id="cp">حفظ</button>
   <p class="mut" style="font-size:13px">لو نسيت كلمة السر ومش داخل، ابعت اسم المستخدم لصاحب التطبيق وهيعمل لك كلمة جديدة.</p>
   ${deferred?'<button class="o" id="ins">📲 ثبّت التطبيق</button>':''}
-  <a class="l" href="install.html" style="display:block;margin:8px 0">📥 طرق التثبيت وتحميل تطبيق أندرويد (APK)</a>
+  <a class="l" href="privacy.html" style="display:block;margin:8px 0">🔒 سياسة الخصوصية</a><a class="l" href="terms.html" style="display:block;margin:8px 0">📜 الشروط والأحكام</a><a class="l" href="install.html" style="display:block;margin:8px 0">📥 طرق التثبيت وتحميل تطبيق أندرويد (APK)</a>
   <div class="nm" style="margin-top:12px">المحظورين</div>${bl.length?bl.map(i=>`<div class="row sp" style="padding:6px 0"><span>${esc((names[i]||{}).display_name||(names[i]||{}).username||'')}</span><button class="g" data-ub="${i}">إلغاء الحظر</button></div>`).join(''):'<div class="mut">مفيش</div>'}`;
   document.getElementById('cp').onclick=async()=>{const v=document.getElementById('np').value;if(v.length<6){toast('كلمة السر قصيرة');return}const {error}=await sb.auth.updateUser({password:v});toast(error?'حصل خطأ':'اتغيرت كلمة السر');if(!error)document.getElementById('np').value=''};
   const ins=document.getElementById('ins');if(ins)ins.onclick=()=>deferred.prompt();
