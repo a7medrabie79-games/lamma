@@ -115,7 +115,7 @@ async function init(){track('open',1);
   if(!data)return authView('in');
   me=data;await loadBlocks();loadSaved();offBar();flushOutbox();
   const pid=new URLSearchParams(location.search).get('p');
-  const rid=new URLSearchParams(location.search).get('r');if(rid){reelStart=+rid;go('reels')}else if(pid){viewPost=+pid;go('post')}else go('feed');
+  const qs=new URLSearchParams(location.search);const rid=qs.get('r');const srcQ=qs.get('src');if(rid){reelStart=+rid;go('reels')}else if(pid){viewPost=+pid;go('post')}else if(srcQ){go('matches')}else go('feed');
   startCallListener();pollUnread();pollDm();setInterval(pollUnread,40000);setInterval(pollDm,40000);
 }
 let reelMuted=true,reelStart=null;
@@ -414,7 +414,21 @@ const okCity=c=>typeof c==='string'&&c.trim().length>=2&&c.trim().length<=40;
 const getCity=()=>{try{const c=localStorage.getItem('beto_city');return okCity(c)?c.trim():'تلا'}catch(e){return 'تلا'}};
 const setCity=c=>{try{localStorage.setItem('beto_city',c)}catch(e){}};
 const cleanTown=t=>String(t||'').replace(/[<>"]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
-function askTown(cb,cancel){const o=modal(`<div class="nm" style="font-size:18px">📍 اسم بلدك</div><p class="mut" style="font-size:13px">اكتب اسم المدينة أو البلد أو المركز بتاعك.</p><input id="tw" maxlength="40" placeholder="مثال: دمنهور" autocomplete="off"><div class="row" style="margin-top:8px"><button id="twok" style="flex:1">تمام</button><button class="g" id="twx">إلغاء</button></div>`);const go2=()=>{const t=cleanTown(document.getElementById('tw').value);if(t.length<2){toast('اكتب اسم البلد');return}o.remove();cb(t)};document.getElementById('twok').onclick=go2;document.getElementById('tw').onkeydown=e=>{if(e.key==='Enter')go2()};document.getElementById('twx').onclick=()=>{o.remove();if(cancel)cancel()};setTimeout(()=>{const i=document.getElementById('tw');if(i)i.focus()},50)}
+const normCity=t=>String(t||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').split(/\s+/).map(w=>w.replace(/^ال/,'')).filter(Boolean).join(' ').trim().toLowerCase();
+function askTown(cb,cancel){
+  const o=modal(`<div class="nm" style="font-size:18px">📍 اسم بلدك</div><p class="mut" style="font-size:13px">اكتب اسم المدينة أو البلد أو المركز بتاعك.</p><input id="tw" maxlength="40" placeholder="مثال: دمنهور" autocomplete="off"><div id="tws"></div><div class="row" style="margin-top:8px"><button id="twok" style="flex:1">تمام</button><button class="g" id="twx">إلغاء</button></div>`);
+  const inp=document.getElementById('tw'),box=document.getElementById('tws');let towns=[];
+  const done=()=>{const t=cleanTown(inp.value);if(t.length<2){toast('اكتب اسم البلد');return}o.remove();cb(t)};
+  const draw=q=>{const k=normCity(q);const list=(k?towns.filter(t=>normCity(t).includes(k)):towns).slice(0,6);
+    box.innerHTML=list.length?`<div class="mut" style="font-size:12px;margin-top:8px">بلاد موجودة في التطبيق:</div>`+list.map(t=>`<button class="g" data-town="${esc(t)}" style="display:block;width:100%;text-align:right;margin:4px 0">${esc(t)}</button>`).join(''):'';
+    box.querySelectorAll('[data-town]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.town;done()})};
+  sb.from('pages').select('city').not('city','is',null).limit(1000).then(({data})=>{const m=new Map();(data||[]).forEach(r=>{const c=cleanTown(r.city);if(c.length>=2&&!m.has(normCity(c)))m.set(normCity(c),c)});towns=[...m.values()];draw('')},()=>{});
+  inp.oninput=()=>draw(inp.value);
+  document.getElementById('twok').onclick=done;
+  inp.onkeydown=e=>{if(e.key==='Enter')done()};
+  document.getElementById('twx').onclick=()=>{o.remove();if(cancel)cancel()};
+  setTimeout(()=>{try{inp.focus()}catch(e){}},50);
+}
 const cityOpts=sel=>{const known=CITY_GROUPS.some(g=>g[1].includes(sel));return (sel&&!known&&sel!=='أخرى'?`<option selected>${esc(sel)}</option>`:'')+CITY_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`).join('')+`<option value="${OTHER}">✍️ بلد تانية (اكتبها)...</option>`};
 const isAdm=()=>me&&me.username==='a7med';
 const nz=t=>String(t||'').replace(/[\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'').toLowerCase();
@@ -424,10 +438,11 @@ const validPhone=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=8&
 function logEv(pid,k){try{sb.rpc('log_page_event',{pid,k}).then(()=>{},()=>{})}catch(e){}}
 function mcard(g){return `<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1;min-width:0"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?(g.owner?'<span class="pill">🏪 محل</span>':'<span class="pill">⚪ غير موثّق</span>'):''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city)+(g.area?'، '+esc(g.area):''):''}</div></div></div>${g.sells?`<div style="margin-top:6px">${esc(g.sells.slice(0,110))}</div>`:''}${g.hours?`<div class="un" style="margin-top:4px">🕒 ${esc(g.hours)}</div>`:''}</div>`}
 async function nearView(){
-  shell('<div class="empty">...</div>');const city=getCity();
-  const [{data:ms},{data:ls}]=await Promise.all([
-    sb.from('pages').select('*').eq('kind','merchant').eq('city',city).eq('listed',true).order('created_at',{ascending:false}).limit(100),
+  shell('<div class="empty">...</div>');const city=getCity();const ck=normCity(city);
+  let [{data:ms},{data:ls}]=await Promise.all([
+    sb.from('pages').select('*').eq('kind','merchant').eq('city_key',ck).eq('listed',true).order('created_at',{ascending:false}).limit(100),
     sb.from('listings').select('id,title,price,image_url,created_at,status,seller').eq('city',city).neq('status','sold').order('created_at',{ascending:false}).limit(30)]);
+  if(!(ms||[]).length){const {data:m2}=await sb.from('pages').select('*').eq('kind','merchant').eq('city',city).eq('listed',true).order('created_at',{ascending:false}).limit(100);ms=m2}
   const draw=q=>{
     const f=(ms||[]).filter(g=>!q||[g.name,g.category,g.sells,g.address].join(' ').includes(q));
     document.getElementById('nl2').innerHTML=(f.length?f.map(mcard).join(''):`<div class="empty">${q?'مفيش نتيجة':'مفيش محلات في '+esc(city)+' لسه.<br>عندك محل أو خدمة؟ سجّلها ببلاش، أو دوّر على صفحة محلك لو اتضافت واستلمها.'}</div>`)
@@ -456,7 +471,7 @@ function pageForm(g,forceKind){
     const k=pk?pk.value:kind,v=i=>document.getElementById(i).value.trim();
     const name=v('pn');if(name.length<2){toast('اكتب الاسم');return}
     let cityV=v('pcy');if(cityV===OTHER){cityV=cleanTown(document.getElementById('pcx').value);if(cityV.length<2){toast('اكتب اسم البلد');return}}
-    const row={name,category:v('pc')||null,about:v('pa')||null,city:cityV};
+    const row={name,category:v('pc')||null,about:v('pa')||null,city:cityV,city_key:normCity(cityV)};
     if(k==='merchant'){
       const ph=v('pph'),wa=v('pwi');
       if(!validPhone(ph)){toast('اكتب رقم تليفون صح');return}
@@ -616,6 +631,7 @@ function authView(mode,msg=''){
   const up=mode==='up';track(up?'auth_up':'auth_in',1);
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
   <p class="mut">محلات وخدمات المنوفية وطنطا، ومعاهم مجتمع الزمالك وتوقعات الماتشات.</p>
+  ${SRC?`<div class="card pad" style="background:#eaf3ff;font-size:14px">⚽ وقّع نتيجة ماتش الزمالك قبل ما يبدأ، وشوف مين الأقرب في الترتيب. سجّل في ١٠ ثواني، من غير إيميل ولا رقم.</div>`:''}
   ${up?'<input id="dn" placeholder="الاسم">':''}
   <input id="un" dir="ltr" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="none" autocomplete="username">
   <input id="pw" type="password" dir="ltr" placeholder="كلمة السر (6 حروف على الأقل)" autocomplete="${up?'new-password':'current-password'}">
@@ -927,7 +943,7 @@ function bulkImport(box){
   document.getElementById('bki').onclick=async()=>{
     const b=document.getElementById('bki');b.disabled=true;let n=0,fail='';
     for(let i=0;i<ok.length;i+=50){
-      const chunk=ok.slice(i,i+50).map(r=>({name:r.name,category:r.category||null,city:r.city,area:r.area||null,phone:r.phone?cleanPhone(r.phone):null,address:r.address||null,source_note:r.source_note||null,kind:'merchant',owner:null,source:'import',created_by:me.id,listed:true}));
+      const chunk=ok.slice(i,i+50).map(r=>({name:r.name,category:r.category||null,city:r.city,city_key:normCity(r.city),area:r.area||null,phone:r.phone?cleanPhone(r.phone):null,address:r.address||null,source_note:r.source_note||null,kind:'merchant',owner:null,source:'import',created_by:me.id,listed:true}));
       const {data,error}=await sb.from('pages').insert(chunk).select('id');
       if(error){fail=error.message;break}n+=(data||[]).length}
     document.getElementById('bkr').innerHTML=`<div>اتضاف <b>${n}</b> محل${fail?' · وقف عند خطأ: '+esc(fail):''}</div>`;ok=[]};
