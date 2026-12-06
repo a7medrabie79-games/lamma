@@ -359,6 +359,51 @@ async function savedView(){
   const posts=(data||[]).map(x=>x.post).filter(p=>p&&!blocked.has(p.user_id));
   document.getElementById('main').innerHTML='<div class="card pad"><div class="nm">🔖 المحفوظات</div></div>'+(posts.map(postCard).join('')||'<div class="empty">مفيش بوستات محفوظة. دوس "🔖 حفظ" تحت أي بوست.</div>');bind();
 }
+
+async function groupsView(){
+  shell('<div class="empty">...</div>');
+  const [{data:gs},{data:mem}]=await Promise.all([
+    sb.from('community_groups').select('*,group_members(count)').order('created_at',{ascending:false}).limit(100),
+    sb.from('group_members').select('group_id').eq('user_id',me.id)]);
+  const mine=new Set((mem||[]).map(x=>x.group_id));
+  const cnt=g=>{const m=g.group_members;return (Array.isArray(m)?(m[0]&&m[0].count):0)||0};
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">🏘️ الجروبات</div><div class="un">جروبات جمهور الزمالك</div></div><button id="ng">➕ اعمل جروب</button></div>`+((gs||[]).length?(gs||[]).map(g=>`<div class="card pad" data-g="${g.id}"><div class="nm" style="font-size:17px">${esc(g.name)}</div>${g.description?`<div class="un">${esc(g.description)}</div>`:''}<div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} عضو</span>${mine.has(g.id)?'<span class="pill">عضو</span>':''}</div></div>`).join(''):'<div class="empty">مفيش جروبات لسه. اعمل أول جروب!</div>');
+  document.getElementById('ng').onclick=newGroup;
+  document.querySelectorAll('[data-g]').forEach(e=>e.onclick=()=>{window._gid=+e.dataset.g;go('group')});
+}
+function newGroup(){
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">جروب جديد</div><button class="g" id="gx">✕</button></div>
+  <input id="gn" maxlength="80" placeholder="اسم الجروب"><textarea id="gd" maxlength="200" placeholder="الجروب ده عن إيه؟"></textarea>
+  <button style="width:100%;margin-top:8px" id="gc">إنشاء</button>`);
+  document.getElementById('gx').onclick=()=>o.remove();
+  document.getElementById('gc').onclick=async()=>{
+    const name=document.getElementById('gn').value.trim(),d=document.getElementById('gd').value.trim();
+    if(name.length<2){toast('اكتب اسم الجروب');return}
+    const {data,error}=await sb.from('community_groups').insert({name,description:d||null,owner:me.id}).select('id').single();
+    if(error){toast(error.message);return}
+    await sb.from('group_members').insert({group_id:data.id,user_id:me.id,role:'admin'});
+    o.remove();window._gid=data.id;go('group');
+  };
+}
+async function groupView(){
+  const gid=window._gid;shell('<div class="empty">...</div>');
+  const [{data:g},{data:ms},{count:mc},{data:mem}]=await Promise.all([
+    sb.from('community_groups').select('*').eq('id',gid).maybeSingle(),
+    sb.from('posts').select(SEL).eq('group_id',gid).order('created_at',{ascending:false}).limit(feedLimit),
+    sb.from('group_members').select('*',{count:'exact',head:true}).eq('group_id',gid),
+    sb.from('group_members').select('user_id').eq('group_id',gid).eq('user_id',me.id)]);
+  if(!g){document.getElementById('main').innerHTML='<div class="empty">الجروب مش موجود</div>';return}
+  const joined=(mem||[]).length>0;
+  const html=(ms||[]).filter(p=>!blocked.has(p.user_id)).map(postCard).join('')||'<div class="empty">مفيش بوستات في الجروب لسه</div>';
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad"><div class="nm" style="font-size:20px">${esc(g.name)}</div>${g.description?`<div class="un">${esc(g.description)}</div>`:''}<div class="un">👥 ${mc||0} عضو</div><div class="row" style="margin-top:8px">${joined?'<button class="s" id="lv">خروج من الجروب</button>':'<button id="jn">انضم للجروب</button>'}${g.owner===me.id?' <button class="g" id="gd2">حذف الجروب</button>':''} <button class="g" id="gbk">رجوع</button></div></div></div>
+  ${joined?`<div class="card pad"><div class="row">${av(me)}<div class="fake" id="gf">اكتب حاجة في ${esc(g.name)}...</div></div></div>`:''}<div id="list">${html}</div>`;
+  bind();
+  const gf=document.getElementById('gf');if(gf)gf.onclick=()=>composer(gid);
+  document.getElementById('gbk').onclick=groupsView;
+  const jn=document.getElementById('jn');if(jn)jn.onclick=async()=>{const {error}=await sb.from('group_members').insert({group_id:gid,user_id:me.id});if(error){toast('حصل خطأ');return}toast('انضممت للجروب');groupView()};
+  const lv=document.getElementById('lv');if(lv)lv.onclick=async()=>{await sb.from('group_members').delete().eq('group_id',gid).eq('user_id',me.id);toast('خرجت من الجروب');groupView()};
+  const gd2=document.getElementById('gd2');if(gd2)gd2.onclick=async()=>{if(!confirm('تحذف الجروب وكل بوستاته؟'))return;await sb.from('community_groups').delete().eq('id',gid);go('groups')};
+}
 async function loadBlocks(){const {data,error}=await sb.from('blocks').select('blocked').eq('blocker',me.id);if(error){blocked=new Set(lcGet('lc_bl')||[]);return}blocked=new Set((data||[]).map(x=>x.blocked));lcSet('lc_bl',[...blocked])}
 async function pollUnread(){if(!me)return;const {count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);unread=count||0;const b=document.getElementById('nb');if(b){b.textContent=unread;b.style.display=unread?'':'none'}}
 function authView(mode,msg=''){
@@ -387,12 +432,12 @@ function authView(mode,msg=''){
 }
 const TABS=[['feed','🏠','الرئيسية'],['reels','🎬','ريلز'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['notif','🔔','إشعارات'],['msgs','💬','رسايل'],['me','👤','أنا']];
 function shell(inner){
-  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><div><button class="g" id="sr">🔍</button><button class="g" id="sv2">🔖</button><button class="g" id="rf">تحديث ⟳</button></div></div>
+  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><div><button class="g" id="gr">🏘️</button><button class="g" id="sr">🔍</button><button class="g" id="sv2">🔖</button><button class="g" id="rf">تحديث ⟳</button></div></div>
   <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people')||(view==='post'&&t[0]==='feed')||(view==='chat'&&t[0]==='msgs'))?'on':''}"><i>${t[1]}</i>${t[2]}${t[0]==='notif'?`<span class="badge" id="nb" style="${unread?'':'display:none'}">${unread}</span>`:''}${t[0]==='msgs'?`<span class="badge" id="mb" style="${dmUnread?'':'display:none'}">${dmUnread}</span>`:''}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
-  document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');
+  document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
@@ -468,7 +513,7 @@ async function comments(id){
 function resize(file,max=1280){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.82)};im.onerror=()=>no(new Error('الصورة مش مقروءة'));im.src=u})}
 async function upload(blob,prefix){const path=`${me.id}/${prefix}${Date.now()}.jpg`;const {error}=await sb.storage.from('post-images').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return sb.storage.from('post-images').getPublicUrl(path).data.publicUrl}
 function pickImage(max){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return ok(null);try{ok(await resize(f,max))}catch(e){toast(e.message);ok(null)}};i.click()})}
-function composer(){
+function composer(gid){
   pendingImg=null;
   const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">إنشاء بوست</div><button class="g" id="cx">✕</button></div><div class="row" style="margin:8px 0">${av(me)}<div class="nm">${esc(me.display_name||me.username)}</div></div>
   <textarea id="nt" maxlength="500" style="min-height:110px;font-size:18px" placeholder="بتفكر في إيه يا ${esc(me.display_name||me.username)}؟"></textarea><div id="pv"></div>
@@ -484,9 +529,9 @@ function composer(){
     const opts=pollOn?[...document.querySelectorAll('.pop')].map(x=>x.value.trim()).filter(Boolean):[];
     if(pollOn&&opts.length<2){toast('اكتب اختيارين على الأقل');btn.disabled=false;btn.textContent='نشر';return}
     if(opts.length){if(!navigator.onLine){toast('الاستطلاع محتاج نت');btn.disabled=false;btn.textContent='نشر';return}
-      const {data:np,error:e1}=await sb.from('posts').insert({user_id:me.id,content:v,image_url}).select('id').single();if(e1){toast(e1.message);btn.disabled=false;btn.textContent='نشر';return}
-      const {error:e2}=await sb.from('polls').insert({post_id:np.id,options:opts});if(e2)toast('البوست اتنشر بس الاستطلاع فشل');o.remove();feedLimit=20;tab='all';feedView();return}
-    const {error}=await ins('posts',{user_id:me.id,content:v,image_url});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();feedLimit=20;tab='all';feedView()}};
+      const {data:np,error:e1}=await sb.from('posts').insert({user_id:me.id,content:v,image_url,group_id:gid||null}).select('id').single();if(e1){toast(e1.message);btn.disabled=false;btn.textContent='نشر';return}
+      const {error:e2}=await sb.from('polls').insert({post_id:np.id,options:opts});if(e2)toast('البوست اتنشر بس الاستطلاع فشل');o.remove();if(gid){go('group')}else{feedLimit=20;tab='all';feedView()};return}
+    const {error}=await ins('posts',{user_id:me.id,content:v,image_url,group_id:gid||null});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();if(gid){go('group')}else{feedLimit=20;tab='all';feedView()}}};
 }
 async function storiesHtml(){
   const since=new Date(Date.now()-864e5).toISOString();
@@ -509,11 +554,11 @@ async function feedView(){
   shell(`<div id="sbox"></div><div class="card pad"><div class="row">${av(me)}<div class="fake" id="fk">بتفكر في إيه يا ${esc(me.display_name||me.username)}؟</div></div><div style="display:flex;border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><button class="g" style="flex:1" id="fk2">📷 صورة</button><button class="g" style="flex:1" id="fk3">⚽ التوقعات</button></div></div>
   <div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line)"><button class="${tab==='all'?'':'s'}" data-t="all">الكل</button><button class="${tab==='fol'?'':'s'}" data-t="fol">اللي بتتابعهم</button></div><div id="list"><div class="empty">...</div></div>`);
   $.querySelectorAll('[data-t]').forEach(d=>d.onclick=()=>{tab=d.dataset.t;feedView()});
-  document.getElementById('fk').onclick=composer;document.getElementById('fk2').onclick=composer;document.getElementById('fk3').onclick=()=>go('matches');
+  document.getElementById('fk').onclick=()=>composer();document.getElementById('fk2').onclick=()=>composer();document.getElementById('fk3').onclick=()=>go('matches');
   storiesHtml().then(h=>{const b=document.getElementById('sbox');if(!b)return;b.innerHTML=h;
     document.getElementById('addst').onclick=async()=>{const bl=await pickImage(1080);if(!bl)return;try{const u=await upload(bl,'st-');const {error}=await sb.from('stories').insert({user_id:me.id,image_url:u});if(error)throw error;toast('اتضاف الستوري');feedView()}catch(e){toast('ما اترفعتش')}};
     b.querySelectorAll('[data-st]').forEach(e=>e.onclick=()=>openStory(e.dataset.st))});
-  let q=sb.from('posts').select(SEL).order('created_at',{ascending:false}).limit(feedLimit);
+  let q=sb.from('posts').select(SEL).is('group_id',null).order('created_at',{ascending:false}).limit(feedLimit);
   if(tab==='fol'){const {data}=await sb.from('follows').select('following').eq('follower',me.id);const ids=(data||[]).map(x=>x.following);ids.push(me.id);q=q.in('user_id',ids)}
   const lv=document.getElementById('list');lv.innerHTML=await postsHtml(q);bind();
   if(!lv.querySelector('.card'))lv.insertAdjacentHTML('beforeend','<div style="text-align:center;padding:10px"><button class="s" id="gop">👥 شوف ناس تتابعهم</button></div>'),document.getElementById('gop').onclick=()=>go('people');
@@ -596,7 +641,7 @@ async function profileView(){
   else{document.getElementById('dm').onclick=()=>{if(blocked.has(id))return toast('إلغي الحظر الأول');chatView(id)};document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
   const L=document.getElementById('list');
   if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
-  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
+  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).is('group_id',null).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
 }
 async function settings(){
   const bl=[...blocked];let names={};
