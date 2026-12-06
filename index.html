@@ -361,7 +361,7 @@ async function savedView(){
 }
 
 
-function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='near'?'':'s'}" data-hub="near">📍 حواليك</button><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button><button class="${cur==='market'?'':'s'}" data-hub="market">🛒 سوق</button></div>`}
+function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:4px;overflow-x:auto"><button class="${cur==='near'?'':'s'}" style="flex:1 0 auto;padding:8px 8px;font-size:13px;white-space:nowrap" data-hub="near">📍 حواليك</button><button class="${cur==='groups'?'':'s'}" style="flex:1 0 auto;padding:8px 8px;font-size:13px;white-space:nowrap" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" style="flex:1 0 auto;padding:8px 8px;font-size:13px;white-space:nowrap" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" style="flex:1 0 auto;padding:8px 8px;font-size:13px;white-space:nowrap" data-hub="pages">📄 صفحات</button><button class="${cur==='market'?'':'s'}" style="flex:1 0 auto;padding:8px 8px;font-size:13px;white-space:nowrap" data-hub="market">🛒 سوق</button></div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>go(b.dataset.hub))}
 async function eventsView(){
   shell('<div class="empty">...</div>');
