@@ -1,0 +1,23 @@
+name: sync-fixtures
+on:
+  schedule:
+    - cron: '20 5,11,17,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync fixtures
+        run: node scripts/sync.mjs
+        env:
+          SUPA_URL: https://ypcmihjjekwfcmxjtavj.supabase.co
+          SUPA_KEY: sb_publishable_kJVIioq4wFxnNny4gPtYdA_GuxORUmT
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          LEAGUES_PER_RUN: '4'
