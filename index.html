@@ -657,7 +657,7 @@ function authView(mode,msg=''){
     if(p.length<6){er.textContent='كلمة السر قصيرة';return}
     const uname=normUser(rawU),email=userKey(rawU)+'@users.lamma.app';er.textContent='...';
     let r;
-    if(up){r=await sb.auth.signUp({email,password:p,options:{data:{username:uname,display_name:document.getElementById('dn').value.trim()||uname}}})}
+    if(up){r=await sb.auth.signUp({email,password:p,options:{data:{username:rawU,display_name:document.getElementById('dn').value.trim()||rawU}}})}
     else r=await sb.auth.signInWithPassword({email,password:p});
     if(r.error){er.textContent=/already|registered/i.test(r.error.message)?'اسم المستخدم مأخوذ':/invalid/i.test(r.error.message)?'بيانات غلط':r.error.message;return}
     if(!r.data.session){er.textContent='جرّب الدخول';return}
