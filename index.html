@@ -94,7 +94,7 @@ setInterval(flushOutbox,30000);
 
 const $=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let savedSet=new Set(),me=null,tab='all',view='feed',viewUser=null,viewPost=null,pendingImg=null,blocked=new Set(),feedLimit=20,deferred=null,unread=0,ptab='posts',replyTo={};
+let savedSet=new Set(),folMode='followers',folUser=null,me=null,tab='all',view='feed',viewUser=null,viewPost=null,pendingImg=null,blocked=new Set(),feedLimit=20,deferred=null,unread=0,ptab='posts',replyTo={};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
 const RX={like:['👍','أعجبني','#1877f2'],love:['❤️','أحببته','#e41e3f'],haha:['😂','هاهاها','#f7b125'],wow:['😮','واو','#f7b125'],sad:['😢','أحزنني','#f7b125'],angry:['😡','أغضبني','#e9710f']};
 const COLORS=['#1877f2','#e4405f','#2e7d32','#f57c00','#6a1b9a','#00838f','#c62828','#455a64'];
@@ -309,6 +309,32 @@ async function onSig(p){
 }
 
 
+
+function safeUrl(u){u=(u||'').trim();return /^https?:\/\/[^\s"'<>]+$/i.test(u)?u:''}
+function detailsHtml(p){
+  const raw=(p.website||'').trim();const w=safeUrl(/^https?:\/\//i.test(raw)?raw:(raw?'https://'+raw:''));const rows=[
+    p.work?`<div>💼 ${esc(p.work)}</div>`:'',
+    p.education?`<div>🎓 ${esc(p.education)}</div>`:'',
+    p.city?`<div>📍 ${esc(p.city)}</div>`:'',
+    p.relationship?`<div>❤️ ${esc(p.relationship)}</div>`:'',
+    w?`<div>🔗 <a class="l" href="${esc(w)}" target="_blank" rel="noopener">${esc(raw.replace(/^https?:\/\//i,''))}</a></div>`:''].filter(Boolean);
+  const j=p.created_at?new Date(p.created_at).toLocaleDateString('ar-EG',{month:'long',year:'numeric'}):'';
+  if(!rows.length&&!j)return '';
+  return `<div class="card pad" style="margin:8px 0;background:#f7f8fa">${rows.join('')}${j?`<div class="un" style="margin-top:4px">🗓️ عضو من ${j}</div>`:''}</div>`;
+}
+async function followsView(){
+  const id=folUser||me.id,fol=folMode==='followers';
+  shell('<div class="empty">...</div>');
+  const {data:rows}=await sb.from('follows').select('follower,following,created_at').eq(fol?'following':'follower',id).order('created_at',{ascending:false}).limit(200);
+  const ids=[...new Set((rows||[]).map(r=>fol?r.follower:r.following))].filter(x=>!blocked.has(x));
+  const [{data:ps},{data:myf}]=await Promise.all([ids.length?sb.from('profiles').select(PSEL+',bio').in('id',ids):Promise.resolve({data:[]}),sb.from('follows').select('following').eq('follower',me.id)]);
+  const fs=new Set((myf||[]).map(x=>x.following));const by={};(ps||[]).forEach(p=>by[p.id]=p);
+  const list=ids.map(i=>by[i]).filter(Boolean);
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div class="nm">${fol?'المتابِعين':'بيتابع'}</div><button class="g" id="bk2">رجوع</button></div>`+(list.length?list.map(p=>`<div class="card pad row"><a class="l" data-u="${p.id}">${av(p)}</a><div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div>${p.bio?`<div class="un" style="margin-top:2px">${esc(p.bio.slice(0,60))}</div>`:''}</div>${p.id===me.id?'<span class="pill">أنت</span>':`<button class="${fs.has(p.id)?'s':''}" data-f="${p.id}">${fs.has(p.id)?'بتتابعه':'متابعة'}</button>`}</div>`).join(''):`<div class="empty">${fol?'مفيش متابعين لسه':'لسه بيتابعش حد'}</div>`);
+  document.getElementById('bk2').onclick=()=>go(id===me.id?'me':'user');
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>toggleFollow(b.dataset.f,b.classList.contains('s'),followsView));
+  bind();
+}
 async function loadSaved(){const {data}=await sb.from('saved_posts').select('post_id').eq('user_id',me.id);savedSet=new Set((data||[]).map(x=>x.post_id))}
 function pollHtml(p){const pl=Array.isArray(p.poll)?p.poll[0]:p.poll;if(!pl)return '';const v=pl.poll_votes||[];const mine=v.find(x=>x.user_id===me.id);const tot=v.length;
   return '<div class="poll" style="padding:4px 0">'+pl.options.map((o,i)=>{const n=v.filter(x=>x.option===i).length;const pc=tot?Math.round(n*100/tot):0;
@@ -366,7 +392,7 @@ function shell(inner){
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
@@ -489,7 +515,8 @@ async function feedView(){
     b.querySelectorAll('[data-st]').forEach(e=>e.onclick=()=>openStory(e.dataset.st))});
   let q=sb.from('posts').select(SEL).order('created_at',{ascending:false}).limit(feedLimit);
   if(tab==='fol'){const {data}=await sb.from('follows').select('following').eq('follower',me.id);const ids=(data||[]).map(x=>x.following);ids.push(me.id);q=q.in('user_id',ids)}
-  document.getElementById('list').innerHTML=await postsHtml(q);bind();
+  const lv=document.getElementById('list');lv.innerHTML=await postsHtml(q);bind();
+  if(!lv.querySelector('.card'))lv.insertAdjacentHTML('beforeend','<div style="text-align:center;padding:10px"><button class="s" id="gop">👥 شوف ناس تتابعهم</button></div>'),document.getElementById('gop').onclick=()=>go('people');
 }
 async function postView(){
   shell('<div class="empty">...</div>');
@@ -501,10 +528,15 @@ async function postView(){
 const NT={react:'تفاعل مع بوستك',comment:'علّق على بوستك',reply:'رد على تعليقك',follow:'بدأ يتابعك',share:'شارك بوستك'};
 async function notifView(){
   shell('<div class="empty">...</div>');
-  const {data}=await sb.from('notifications').select(`*,actor_p:profiles!notifications_actor_fkey(${PSEL})`).order('created_at',{ascending:false}).limit(50);
+  const [{data},{data:mf}]=await Promise.all([sb.from('notifications').select(`*,actor_p:profiles!notifications_actor_fkey(${PSEL})`).order('created_at',{ascending:false}).limit(50),sb.from('follows').select('following').eq('follower',me.id)]);
+  const fs=new Set((mf||[]).map(x=>x.following));
   const list=(data||[]).filter(n=>!blocked.has(n.actor));
-  document.getElementById('main').innerHTML=list.length?list.map(n=>`<div class="ntf ${n.read?'':'un2'}" data-n="${n.id}" data-p="${n.post_id||''}" data-a="${n.actor}">${av(n.actor_p)}<div style="flex:1"><div><b>${esc(n.actor_p.display_name||n.actor_p.username)}</b> ${NT[n.type]||''}</div><div class="un">${ago(n.created_at)}</div></div></div>`).join(''):'<div class="empty">مفيش إشعارات لسه</div>';
+  const pids=[...new Set(list.filter(n=>n.post_id).map(n=>n.post_id))];let pcs={};
+  if(pids.length){const {data:ps}=await sb.from('posts').select('id,content,image_url').in('id',pids);(ps||[]).forEach(p=>pcs[p.id]=p)}
+  const snip=id=>{const p=pcs[id];if(!p)return '<div class="un" style="margin-top:2px">(البوست اتحذف)</div>';return `<div class="un" style="margin-top:2px;color:var(--tx)">${esc((p.content||(p.image_url?'📷 صورة':'')).slice(0,70))}</div>`};
+  document.getElementById('main').innerHTML=list.length?list.map(n=>`<div class="ntf ${n.read?'':'un2'}" data-n="${n.id}" data-p="${n.post_id||''}" data-a="${n.actor}">${av(n.actor_p)}<div style="flex:1"><div><b>${esc(n.actor_p.display_name||n.actor_p.username)}</b> ${NT[n.type]||''}</div>${n.post_id?snip(n.post_id):''}<div class="un">${ago(n.created_at)}</div></div>${n.type==='follow'&&n.actor!==me.id&&!fs.has(n.actor)?`<button class="s" data-fb="${n.actor}" style="align-self:center">متابعة</button>`:''}</div>`).join(''):'<div class="empty">مفيش إشعارات لسه</div>';
   document.querySelectorAll('.ntf').forEach(e=>e.onclick=()=>{if(e.dataset.p){viewPost=+e.dataset.p;go('post')}else{viewUser=e.dataset.a;go('user')}});
+  document.querySelectorAll('.ntf [data-fb]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();b.disabled=true;const {error}=await sb.from('follows').insert({follower:me.id,following:b.dataset.fb});if(error){b.disabled=false;toast('حصل خطأ')}else{b.textContent='بتتابعه';toast('بقيت بتتابعه')}});
   if(unread){await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);unread=0;const b=document.getElementById('nb');if(b)b.style.display='none'}
 }
 const fmt=t=>new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
@@ -533,7 +565,7 @@ async function peopleView(){
   shell('<div class="empty">...</div>');
   const {data}=await sb.from('profiles').select('*').order('created_at',{ascending:false}).limit(50);
   const {data:f}=await sb.from('follows').select('following').eq('follower',me.id);const fs=new Set((f||[]).map(x=>x.following));
-  document.getElementById('main').innerHTML=(data||[]).filter(p=>p.id!==me.id&&!blocked.has(p.id)).map(p=>`<div class="card pad row"><a class="l" data-u="${p.id}">${av(p)}</a><div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div></div><button class="${fs.has(p.id)?'s':''}" data-f="${p.id}">${fs.has(p.id)?'بتتابعه':'متابعة'}</button></div>`).join('')||'<div class="empty">لسه مفيش ناس غيرك. ادعي أصحابك!</div>';
+  document.getElementById('main').innerHTML='<div class="card pad"><div class="nm">👥 اكتشف ناس</div><div class="un">تابع اللي يعجبك وهتشوف بوستاته في "اللي بتتابعهم"</div></div>'+(data||[]).filter(p=>p.id!==me.id&&!blocked.has(p.id)).sort((a,b)=>(fs.has(a.id)?1:0)-(fs.has(b.id)?1:0)).map(p=>`<div class="card pad row"><a class="l" data-u="${p.id}">${av(p)}</a><div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">@${esc(p.username)}</div></div><button class="${fs.has(p.id)?'s':''}" data-f="${p.id}">${fs.has(p.id)?'بتتابعه':'متابعة'}</button></div>`).join('')||'<div class="empty">لسه مفيش ناس غيرك. ادعي أصحابك!</div>';
   $.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>toggleFollow(b.dataset.f,b.classList.contains('s'),peopleView));bind();
 }
 async function toggleFollow(id,on,cb){if(on)await sb.from('follows').delete().eq('follower',me.id).eq('following',id);else await sb.from('follows').insert({follower:me.id,following:id});cb()}
@@ -544,15 +576,20 @@ async function profileView(){
     sb.from('follows').select('*',{count:'exact',head:true}).eq('following',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower',id),
     sb.from('follows').select('*').eq('follower',me.id).eq('following',id),sb.from('follows').select('*').eq('follower',id).eq('following',me.id)]);
   const isF=(ff||[]).length>0,back=(bf||[]).length>0;const cv=safeImg(p.cover_url);
-  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="cover" style="${cv?`background-image:url('${cv}')`:''}"></div><div class="pad" style="margin-top:-56px"><div>${av(p,'b')}</div><div class="nm" style="font-size:22px;margin-top:6px">${esc(p.display_name||p.username)} ${isF&&back?'<span class="pill">أصدقاء</span>':''}</div><div class="un">@${esc(p.username)}</div>
-  <p>${esc(p.bio)||'<span class="mut">مفيش نبذة</span>'}</p><div class="row mut"><span><b style="color:var(--tx)">${fo||0}</b> متابِع</span><span><b style="color:var(--tx)">${fg||0}</b> بيتابع</span></div><br>
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="cover" style="${cv?`background-image:url('${cv}')`:''}"></div><div class="pad" style="margin-top:-56px"><div>${av(p,'b')}</div><div class="nm" style="font-size:22px;margin-top:6px">${esc(p.display_name||p.username)} ${isF&&back?'<span class="pill">أصدقاء</span>':(back?'<span class="pill">بيتابعك</span>':'')}</div><div class="un">@${esc(p.username)}</div>
+  <p>${esc(p.bio)||'<span class="mut">مفيش نبذة</span>'}</p>${detailsHtml(p)}<div class="row" style="gap:16px;margin:6px 0"><a class="l" data-fol="followers"><b>${fo||0}</b> <span class="mut">متابِع</span></a><a class="l" data-fol="following"><b>${fg||0}</b> <span class="mut">بيتابع</span></a></div><br>
   ${mine?'<button class="o" id="ed">تعديل البروفايل</button> <button class="s" id="st">⚙️ إعدادات</button> <button class="g" id="lo">خروج</button>':`<button class="${isF?'s':''}" id="fb">${isF?'بتتابعه':'متابعة'}</button> <button class="o" id="dm">💬 رسالة</button> <button class="g" id="bk">${blocked.has(id)?'إلغاء الحظر':'حظر'}</button>`}<div id="edit"></div></div>
   <div class="ptabs"><div data-pt="posts" class="${ptab==='posts'?'on':''}">المنشورات</div><div data-pt="photos" class="${ptab==='photos'?'on':''}">الصور</div></div></div><div id="list"></div>`;
   document.querySelectorAll('[data-pt]').forEach(e=>e.onclick=()=>{ptab=e.dataset.pt;profileView()});
-  if(mine){document.getElementById('ed').onclick=()=>{document.getElementById('edit').innerHTML=`<input id="en" value="${esc(p.display_name)}" placeholder="الاسم"><textarea id="eb" maxlength="160" placeholder="نبذة">${esc(p.bio)}</textarea><div class="row"><button class="s" id="pa">📷 صورة البروفايل</button><button class="s" id="pc">🖼️ صورة الغلاف</button></div><br><button id="es">حفظ</button>`;
+  document.querySelectorAll('[data-fol]').forEach(e=>e.onclick=()=>{folMode=e.dataset.fol;folUser=id;go('follows')});
+  if(mine){document.getElementById('ed').onclick=()=>{document.getElementById('edit').innerHTML=`<input id="en" value="${esc(p.display_name)}" placeholder="الاسم"><textarea id="eb" maxlength="160" placeholder="نبذة">${esc(p.bio)}</textarea>
+    <input id="ec" maxlength="60" value="${esc(p.city||'')}" placeholder="📍 المدينة"><input id="ew" maxlength="80" value="${esc(p.work||'')}" placeholder="💼 الشغل">
+    <input id="eed" maxlength="80" value="${esc(p.education||'')}" placeholder="🎓 التعليم"><select id="er2"><option value="">❤️ الحالة الاجتماعية</option>${['أعزب','مرتبط','متجوز','منفصل'].map(x=>`<option value="${x}" ${p.relationship===x?'selected':''}>${x}</option>`).join('')}</select>
+    <input id="ewb" dir="ltr" maxlength="100" value="${esc(p.website||'')}" placeholder="🔗 لينك (اختياري)"><div class="row"><button class="s" id="pa">📷 صورة البروفايل</button><button class="s" id="pc">🖼️ صورة الغلاف</button></div><br><button id="es">حفظ</button>`;
     const setImg=async(field,max)=>{const b=await pickImage(max);if(!b)return;try{const u=await upload(b,field+'-');const {error}=await sb.from('profiles').update({[field]:u}).eq('id',me.id);if(error)throw error;me[field]=u;toast('اتغيرت');profileView()}catch(e){toast('ما اترفعتش')}};
     document.getElementById('pa').onclick=()=>setImg('avatar_url',512);document.getElementById('pc').onclick=()=>setImg('cover_url',1200);
-    document.getElementById('es').onclick=async()=>{const {error}=await sb.from('profiles').update({display_name:document.getElementById('en').value.trim(),bio:document.getElementById('eb').value.trim()}).eq('id',me.id);if(error)return toast(error.message);
+    document.getElementById('es').onclick=async()=>{const gv=i=>document.getElementById(i).value.trim();let wb=gv('ewb');if(wb&&!/^https?:\/\//i.test(wb))wb='https://'+wb;
+      const {error}=await sb.from('profiles').update({display_name:gv('en'),bio:gv('eb'),city:gv('ec')||null,work:gv('ew')||null,education:gv('eed')||null,relationship:document.getElementById('er2').value||null,website:wb||null}).eq('id',me.id);if(error)return toast(error.message);
       const {data}=await sb.from('profiles').select('*').eq('id',me.id).single();me=data;profileView()}};
     document.getElementById('st').onclick=settings;
     document.getElementById('lo').onclick=async()=>{await sb.auth.signOut();me=null;authView('in')}}
