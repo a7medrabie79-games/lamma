@@ -25,7 +25,7 @@ input:focus,textarea:focus{border-color:var(--blue)}textarea{border-radius:12px;
 .pad{padding:12px 14px}.row{display:flex;gap:10px;align-items:center}.sp{justify-content:space-between}
 .av{width:40px;height:40px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:18px;overflow:hidden;background-size:cover;background-position:center}
 .av.b{width:96px;height:96px;font-size:38px;border:4px solid #fff}.av.sm{width:32px;height:32px;font-size:14px}
-.nm{font-weight:700}.un{color:var(--mut);font-size:13px}a.l{cursor:pointer}
+.nm{font-weight:700}.un{color:var(--mut);font-size:13px}a.l{cursor:pointer}.lb{font-size:12px;margin:8px 4px 2px}
 .ct{padding:0 14px 10px;white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:16px}
 .pimg{width:100%;max-height:520px;object-fit:cover;display:block;background:#ddd}
 .shr{margin:0 14px 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.shr .ct{padding-top:6px}
@@ -104,7 +104,10 @@ const safeImg=u=>u&&u.startsWith(SUPABASE_URL+'/storage/')?esc(u):'';
 const av=(p,c='')=>{const im=safeImg(p.avatar_url);return `<div class="av ${c}" style="background-color:${col(p.username||'x')};${im?`background-image:url('${im}')`:''}">${im?'':esc((p.display_name||p.username||'?').trim().charAt(0))}</div>`};
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#050505;color:#fff;padding:10px 18px;border-radius:20px;z-index:99;font-size:14px;max-width:90%';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function modal(html,full){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sheet ${full?'full':''}">${html}</div>`;o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return o}
-async function init(){
+const VID=(()=>{try{let v=localStorage.getItem('lc_vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'').slice(0,32);localStorage.setItem('lc_vid',v)}return v}catch(e){return 'x'+Math.random().toString(36).slice(2,12)}})();
+const SRC=(()=>{try{const q=new URLSearchParams(location.search).get('src');if(q&&/^[\w-]{1,30}$/.test(q))localStorage.setItem('lc_src',q);return localStorage.getItem('lc_src')||null}catch(e){return null}})();
+const _tk={};function track(ev,once){try{if(once){if(_tk[ev])return;_tk[ev]=1}if(!navigator.onLine)return;sb.from('app_events').insert({vid:VID,ev,src:SRC}).then(()=>{},()=>{})}catch(e){}}
+async function init(){track('open',1);
   let session=null;try{session=(await sb.auth.getSession()).data.session}catch(e){}
   let data=null;
   if(session){try{const r=await sb.from('profiles').select('*').eq('id',session.user.id).single();data=r.data;if(data)lcSet('lc_me',data);else if(!isNet(r.error)){await sb.auth.signOut();localStorage.removeItem('lc_me');return authView('in')}}catch(e){}}
@@ -404,11 +407,15 @@ async function pagesView(){
   document.getElementById('np').onclick=newPage;bindHub();
   document.querySelectorAll('[data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});
 }
-const CITY_GROUPS=[['المنوفية',['تلا','شبين الكوم','منوف','الشهداء','قويسنا','الباجور','أشمون','بركة السبع','السادات','سرس الليان']],['الغربية',['طنطا','المحلة الكبرى']],['مدن تانية',['الزمالك','القاهرة','الجيزة','الإسكندرية','المنصورة','أخرى']]];
-const CITIES=CITY_GROUPS.flatMap(g=>g[1]);
-const getCity=()=>{try{const c=localStorage.getItem('beto_city');return CITIES.includes(c)?c:'تلا'}catch(e){return 'تلا'}};
+const CITY_GROUPS=[['المنوفية',['تلا','شبين الكوم','منوف','الشهداء','قويسنا','الباجور','أشمون','بركة السبع','السادات','سرس الليان']],['الغربية',['طنطا','المحلة الكبرى']],['مدن تانية',['الزمالك','القاهرة','الجيزة','الإسكندرية','المنصورة']]];
+const OTHER='__other';
+const CITIES=CITY_GROUPS.flatMap(g=>g[1]).concat(['أخرى']);
+const okCity=c=>typeof c==='string'&&c.trim().length>=2&&c.trim().length<=40;
+const getCity=()=>{try{const c=localStorage.getItem('beto_city');return okCity(c)?c.trim():'تلا'}catch(e){return 'تلا'}};
 const setCity=c=>{try{localStorage.setItem('beto_city',c)}catch(e){}};
-const cityOpts=sel=>CITY_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`).join('');
+const cleanTown=t=>String(t||'').replace(/[<>"]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+function askTown(cb,cancel){const o=modal(`<div class="nm" style="font-size:18px">📍 اسم بلدك</div><p class="mut" style="font-size:13px">اكتب اسم المدينة أو البلد أو المركز بتاعك.</p><input id="tw" maxlength="40" placeholder="مثال: دمنهور" autocomplete="off"><div class="row" style="margin-top:8px"><button id="twok" style="flex:1">تمام</button><button class="g" id="twx">إلغاء</button></div>`);const go2=()=>{const t=cleanTown(document.getElementById('tw').value);if(t.length<2){toast('اكتب اسم البلد');return}o.remove();cb(t)};document.getElementById('twok').onclick=go2;document.getElementById('tw').onkeydown=e=>{if(e.key==='Enter')go2()};document.getElementById('twx').onclick=()=>{o.remove();if(cancel)cancel()};setTimeout(()=>{const i=document.getElementById('tw');if(i)i.focus()},50)}
+const cityOpts=sel=>{const known=CITY_GROUPS.some(g=>g[1].includes(sel));return (sel&&!known&&sel!=='أخرى'?`<option selected>${esc(sel)}</option>`:'')+CITY_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`).join('')+`<option value="${OTHER}">✍️ بلد تانية (اكتبها)...</option>`};
 const isAdm=()=>me&&me.username==='a7med';
 const nz=t=>String(t||'').replace(/[\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'').toLowerCase();
 const cleanPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d='+'+d.slice(1).replace(/\+/g,'');else d=d.replace(/\+/g,'');return d};
@@ -428,26 +435,28 @@ async function nearView(){
     document.querySelectorAll('#nl2 [data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});bindHub();
   };
   document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm" style="font-size:18px">📍 كل اللي حواليك</div><div class="row" style="margin-top:6px"><select id="cty" style="flex:1;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit">${cityOpts(city)}</select></div><input id="nq" placeholder="دوّر على محل أو خدمة" style="margin-top:6px"><button id="nm" style="width:100%;margin-top:6px">🏪 سجّل محلك ببلاش</button></div>`+hubBar('near')+'<div id="nl2"></div>';
-  document.getElementById('cty').onchange=e=>{setCity(e.target.value);nearView()};
+  document.getElementById('cty').onchange=e=>{if(e.target.value===OTHER){askTown(t=>{setCity(t);if(me&&!me.city){sb.from('profiles').update({city:t}).eq('id',me.id).then(()=>{me.city=t},()=>{})}nearView()},()=>nearView());return}setCity(e.target.value);nearView()};
   document.getElementById('nq').oninput=e=>draw(e.target.value.trim());
   document.getElementById('nm').onclick=()=>pageForm(null,'merchant');
   bindHub();draw('');
 }
 function pageForm(g,forceKind){
   const edit=!!g;const kind=edit?g.kind:(forceKind||'community');g=g||{};
-  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">${edit?'تعديل البيانات':'صفحة جديدة'}</div><button class="g" id="px">✕</button></div>
-  ${edit?'':`<select id="pk" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit"><option value="community" ${kind==='community'?'selected':''}>صفحة عادية (نادي، قناة...)</option><option value="merchant" ${kind==='merchant'?'selected':''}>🏪 محل أو خدمة</option></select>`}
-  <input id="pn" maxlength="80" placeholder="الاسم" value="${esc(g.name||'')}"><input id="pc" maxlength="40" placeholder="النوع (مثال: مطعم، صيدلية، كافيه)" value="${esc(g.category||'')}">
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">${edit?'تعديل البيانات':(kind==='merchant'?'🏪 سجّل محلك أو خدمتك':'صفحة جديدة')}</div><button class="g" id="px">✕</button></div>
+  ${edit?'':`<select id="pk" ${forceKind?'hidden':''} style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit"><option value="community" ${kind==='community'?'selected':''}>صفحة عادية (نادي، قناة...)</option><option value="merchant" ${kind==='merchant'?'selected':''}>🏪 محل أو خدمة</option></select>`}
+  <div class="mut lb">${kind==='merchant'?'اسم المحل أو الخدمة':'الاسم'}</div><input id="pn" maxlength="80" placeholder="الاسم" value="${esc(g.name||'')}"><div class="mut lb">نوع النشاط</div><input id="pc" maxlength="40" placeholder="النوع (مثال: مطعم، صيدلية، كافيه)" value="${esc(g.category||'')}">
   <select id="pcy" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit">${cityOpts(g.city||getCity())}</select>
-  <textarea id="pa" maxlength="300" placeholder="عن الصفحة">${esc(g.about||'')}</textarea>
-  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="par" maxlength="60" placeholder="المنطقة (مثال: شارع البحر)" value="${esc(g.area||'')}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwi" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
+  <input id="pcx" maxlength="40" placeholder="اكتب اسم البلد" style="display:none"><textarea id="pa" maxlength="300" placeholder="عن الصفحة">${esc(g.about||'')}</textarea>
+  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="par" maxlength="60" placeholder="المنطقة (مثال: شارع البحر)" value="${esc(g.area||'')}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><div class="mut lb">رقم التليفون (لازم)</div><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون (لازم)" value="${esc(g.phone||'')}"><input id="pwi" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
   <button style="width:100%;margin-top:8px" id="pb2">${edit?'حفظ':'إنشاء'}</button>`);
+  const pcy=document.getElementById('pcy');pcy.onchange=()=>{document.getElementById('pcx').style.display=pcy.value===OTHER?'block':'none'};
   const pk=document.getElementById('pk');if(pk)pk.onchange=()=>{document.getElementById('mf').style.display=pk.value==='merchant'?'block':'none'};
   document.getElementById('px').onclick=()=>o.remove();
   document.getElementById('pb2').onclick=async()=>{
     const k=pk?pk.value:kind,v=i=>document.getElementById(i).value.trim();
     const name=v('pn');if(name.length<2){toast('اكتب الاسم');return}
-    const row={name,category:v('pc')||null,about:v('pa')||null,city:v('pcy')};
+    let cityV=v('pcy');if(cityV===OTHER){cityV=cleanTown(document.getElementById('pcx').value);if(cityV.length<2){toast('اكتب اسم البلد');return}}
+    const row={name,category:v('pc')||null,about:v('pa')||null,city:cityV};
     if(k==='merchant'){
       const ph=v('pph'),wa=v('pwi');
       if(!validPhone(ph)){toast('اكتب رقم تليفون صح');return}
@@ -486,7 +495,7 @@ async function pageView(){
    <div class="row sp"><span>📞 دوسات على زر الاتصال</span><b>${sg('call').w} / ${sg('call').t}</b></div>
    <div class="row sp"><span>💬 دوسات على زر واتساب</span><b>${sg('whatsapp').w} / ${sg('whatsapp').t}</b></div>
    <div class="mut" style="font-size:12px;margin-top:6px">ده عدد الدوسات على الأزرار بس. مش معناه إن مكالمة اتعملت أو إن حد اشترى. كل شخص بيتحسب مرة في اليوم.</div></div>`:'';
-  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad">${g.listed?'':'<div class="pill" style="margin-bottom:6px">🙈 الصفحة مخفية عن الناس</div>'}${unc?'<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px;margin-bottom:8px;font-size:13px">⚪ <b>صفحة غير موثّقة.</b> البيانات دي اتجمعت من مصادر عامة، مش من صاحب المحل، والمحل ماأكّدهاش ولا بيؤيد بيتو. لو ده محلك استلم الصفحة، ولو فيه غلط أو عايز تشيلها بلّغنا.</div>':''}<div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')}${unc?' · غير موثّق':''} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}${info}<div class="row" style="margin-top:8px;flex-wrap:wrap">${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'} <button class="g" id="pbk">رجوع</button></div>
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad">${g.listed?'':'<div class="pill" style="margin-bottom:6px">🙈 الصفحة مخفية عن الناس</div>'}${unc?'<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px;margin-bottom:8px;font-size:13px">⚪ <b>صفحة غير موثّقة.</b> البيانات دي اتجمعت من مصادر عامة، مش من صاحب المحل، والمحل ماأكّدهاش ولا بيؤيد بيتو. لو ده محلك استلم الصفحة، ولو فيه غلط أو عايز تشيلها بلّغنا.</div>':''}<div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')}${unc?' · غير موثّق':''} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}${info}<div class="row" style="margin-top:8px;flex-wrap:wrap">${own?'':(joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>')} <button class="g" id="pbk">رجوع</button></div>
   ${unc&&!isAdm()?`<div class="row" style="margin-top:8px;flex-wrap:wrap">${myc?`<span class="pill">${myc.status==='pending'?'طلب الاستلام قيد المراجعة':myc.status==='rejected'?'طلب الاستلام اترفض':''}</span>`:'<button id="pclaim">🏪 ده محلي، استلم الصفحة</button>'} <button class="s" id="prep">🚩 بلّغ عن خطأ / اطلب الحذف</button></div>`:''}
   ${mer&&!unc&&!own?'<div class="row" style="margin-top:8px"><button class="g" id="prep">🚩 بلّغ</button></div>':''}
   ${mod?`<div class="row" style="margin-top:8px;flex-wrap:wrap">${own?'<button class="s" id="pf">📷 صورة الصفحة</button>':'<span class="pill">🛡️ أدمن</span>'}${mer&&own&&photos.length<6?' <button class="s" id="pph2">🖼️ أضف صورة</button>':''} <button class="s" id="ped">✏️ تعديل</button> <button class="s" id="plist">${g.listed?'🙈 إخفاء':'👁️ إظهار'}</button> <button class="g" id="pdel">حذف</button></div>`:''}</div></div>
@@ -604,7 +613,7 @@ async function groupView(){
 async function loadBlocks(){const {data,error}=await sb.from('blocks').select('blocked').eq('blocker',me.id);if(error){blocked=new Set(lcGet('lc_bl')||[]);return}blocked=new Set((data||[]).map(x=>x.blocked));lcSet('lc_bl',[...blocked])}
 async function pollUnread(){if(!me)return;const {count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);unread=count||0;const b=document.getElementById('nb');if(b){b.textContent=unread;b.style.display=unread?'':'none'}}
 function authView(mode,msg=''){
-  const up=mode==='up';
+  const up=mode==='up';track(up?'auth_up':'auth_in',1);
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
   <p class="mut">محلات وخدمات المنوفية وطنطا، ومعاهم مجتمع الزمالك وتوقعات الماتشات.</p>
   ${up?'<input id="dn" placeholder="الاسم">':''}
@@ -624,15 +633,15 @@ function authView(mode,msg=''){
     else r=await sb.auth.signInWithPassword({email,password:p});
     if(r.error){er.textContent=/already|registered/i.test(r.error.message)?'اسم المستخدم مأخوذ':/invalid/i.test(r.error.message)?'بيانات غلط':r.error.message;return}
     if(!r.data.session){er.textContent='جرّب الدخول';return}
-    init();
+    track(up?'signup':'login');init();
   };
 }
 const TABS=[['feed','🏠','الرئيسية'],['reels','🎬','ريلز'],['matches','⚽','الماتشات'],['rank','🏆','الترتيب'],['people','👥','ناس'],['notif','🔔','إشعارات'],['msgs','💬','رسايل'],['me','👤','أنا']];
 function shell(inner){
-  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><div><button class="g" id="gr">🏘️</button><button class="g" id="sr">🔍</button><button class="g" id="sv2">🔖</button><button class="g" id="rf" title="تحديث" aria-label="تحديث">⟳</button></div></div>
+  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><div><button class="g" id="gr">🏪</button><button class="g" id="sr">🔍</button><button class="g" id="sv2">🔖</button><button class="g" id="rf" title="تحديث" aria-label="تحديث">⟳</button></div></div>
   <div class="tabs">${TABS.map(t=>`<button data-v="${t[0]}" class="${(view===t[0]||(view==='user'&&t[0]==='people')||(view==='post'&&t[0]==='feed')||(view==='chat'&&t[0]==='msgs'))?'on':''}"><i>${t[1]}</i>${t[2]}${t[0]==='notif'?`<span class="badge" id="nb" style="${unread?'':'display:none'}">${unread}</span>`:''}${t[0]==='msgs'?`<span class="badge" id="mb" style="${dmUnread?'':'display:none'}">${dmUnread}</span>`:''}</button>`).join('')}</div></div><div id="main">${inner}</div>`;
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
-  document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
+  document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('near');
 }
 function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView,market:marketView,near:nearView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
@@ -748,9 +757,11 @@ function openStory(uid){
   o.onclick=ev=>{if(ev.target.tagName==='B')return;i++;show()};show();
 }
 async function feedView(){
-  shell(`<div id="sbox"></div><div class="card pad"><div class="row">${av(me)}<div class="fake" id="fk">بتفكر في إيه يا ${esc(me.display_name||me.username)}؟</div></div><div style="display:flex;border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><button class="g" style="flex:1" id="fk2">📷 صورة</button><button class="g" style="flex:1" id="fk3">⚽ التوقعات</button></div></div>
+  const shopCard=(()=>{try{return localStorage.getItem('lc_shopcard')?'':'<div class="card pad" id="shc" style="background:#eaf3ff"><div class="nm">🏪 عندك محل أو خدمة؟</div><div class="un">سجّله ببلاش وخلّي الناس تلاقيه ويتصلوا بيك.</div><div class="row" style="margin-top:8px"><button id="shy" style="flex:1">سجّل محلي</button><button class="g" id="shn">لا شكرًا</button></div></div>'}catch(e){return ''}})();
+  shell(`<div id="sbox"></div>${shopCard}<div class="card pad"><div class="row">${av(me)}<div class="fake" id="fk">بتفكر في إيه يا ${esc(me.display_name||me.username)}؟</div></div><div style="display:flex;border-top:1px solid var(--line);margin-top:10px;padding-top:6px"><button class="g" style="flex:1" id="fk2">📷 صورة</button><button class="g" style="flex:1" id="fk3">⚽ التوقعات</button></div></div>
   <div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line)"><button class="${tab==='all'?'':'s'}" data-t="all">الكل</button><button class="${tab==='fol'?'':'s'}" data-t="fol">اللي بتتابعهم</button></div><div id="list"><div class="empty">...</div></div>`);
   $.querySelectorAll('[data-t]').forEach(d=>d.onclick=()=>{tab=d.dataset.t;feedView()});
+  {const y=document.getElementById('shy'),n=document.getElementById('shn');if(y)y.onclick=()=>pageForm(null,'merchant');if(n)n.onclick=()=>{try{localStorage.setItem('lc_shopcard','1')}catch(e){}document.getElementById('shc').remove()}}
   document.getElementById('fk').onclick=()=>composer();document.getElementById('fk2').onclick=()=>composer();document.getElementById('fk3').onclick=()=>go('matches');
   storiesHtml().then(h=>{const b=document.getElementById('sbox');if(!b)return;b.innerHTML=h;
     document.getElementById('addst').onclick=async()=>{const bl=await pickImage(1080);if(!bl)return;try{const u=await upload(bl,'st-');const {error}=await sb.from('stories').insert({user_id:me.id,image_url:u});if(error)throw error;toast('اتضاف الستوري');feedView()}catch(e){toast('ما اترفعتش')}};
@@ -783,7 +794,7 @@ async function notifView(){
 }
 const fmt=t=>new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
 async function matchesView(){
-  shell('<div class="empty">...</div>');
+  track('matches_view',1);shell('<div class="empty">...</div>');
   const [{data:ms},{data:ps}]=await Promise.all([sb.from('matches').select('*').order('kickoff'),sb.from('predictions').select('*').eq('user_id',me.id)]);
   const mine={};(ps||[]).forEach(p=>mine[p.match_id]=p);const now=Date.now();
   const pts=(p,m)=>p.home_goals===m.home_score&&p.away_goals===m.away_score?3:Math.sign(p.home_goals-p.away_goals)===Math.sign(m.home_score-m.away_score)?1:0;
@@ -803,7 +814,7 @@ async function matchesView(){
       const el=document.getElementById('wn'+m.id);if(el)el.innerHTML=`${pp.length} توقّعوا · ${ok} جابوا الفايز أو التعادل صح · ${ex.length} جابوا النتيجة بالظبط${ex.length?'<br>🎯 '+ex.slice(0,20).map(x=>esc((nm[x.user_id]||{}).display_name||(nm[x.user_id]||{}).username||'')).join('، '):''}`})})();
   $.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.pr;const h=document.getElementById('h'+id).value,a=document.getElementById('a'+id).value;
     if(h===''||a===''){toast('اكتب النتيجتين');return}
-    const {error}=await sb.from('predictions').upsert({match_id:id,user_id:me.id,home_goals:+h,away_goals:+a});if(error)toast('التوقع اتقفل أو حصل خطأ');else{b.textContent='اتحفظ ✓';toast('اتحفظ توقعك')}});
+    const {error}=await sb.from('predictions').upsert({match_id:id,user_id:me.id,home_goals:+h,away_goals:+a});if(error)toast('التوقع اتقفل أو حصل خطأ');else{b.textContent='اتحفظ ✓';toast('اتحفظ توقعك');track('predict')}});
 }
 function cairoISO(v){const [d,t]=v.split('T');const [y,mo,da]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,h,mi);
   for(let i=0;i<2;i++){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(u));const g=k=>+parts.find(p=>p.type===k).value;const loc=Date.UTC(g('year'),g('month')-1,g('day'),g('hour'),g('minute'));u+=Date.UTC(y,mo-1,da,h,mi)-loc}
@@ -921,6 +932,21 @@ function bulkImport(box){
       if(error){fail=error.message;break}n+=(data||[]).length}
     document.getElementById('bkr').innerHTML=`<div>اتضاف <b>${n}</b> محل${fail?' · وقف عند خطأ: '+esc(fail):''}</div>`;ok=[]};
 }
+async function statsCard(){
+  const box=document.getElementById('edit');if(!box)return;
+  const {data:d,error}=await sb.rpc('admin_stats');
+  if(error||!d){box.insertAdjacentHTML('beforeend','<div class="mut">الأرقام مش متاحة: '+esc(error?error.message:'')+'</div>');return}
+  const src=Object.entries(d.by_source||{}).map(([k,v])=>k+': '+v).join(' · ')||'-';
+  const pm=(d.per_match||[]).map(m=>esc(m.match)+': '+m.predictors).join('<br>')||'-';
+  box.insertAdjacentHTML('beforeend',`<div class="card pad" style="margin:12px 0"><div class="nm">📊 الأرقام</div>
+  <div style="font-size:14px;line-height:1.9">👀 ناس فتحت التطبيق (أجهزة مختلفة): <b>${d.visitors_total}</b> · النهارده <b>${d.visitors_today}</b> · آخر 7 أيام <b>${d.visitors_7d}</b><br>
+  📝 شافوا شاشة التسجيل: <b>${d.saw_signup_form}</b><br>
+  👤 حسابات اتعملت: <b>${d.accounts_total}</b> (آخر 7 أيام <b>${d.accounts_7d}</b>)<br>
+  ⚽ فتحوا الماتشات: <b>${d.saw_matches}</b><br>
+  🎯 ناس توقّعت: <b>${d.predictors}</b> · توقعات: <b>${d.predictions}</b><br>
+  🔗 حسب المصدر (?src=): ${esc(src)}<br>🗓️ توقّعات كل ماتش:<br>${pm}</div>
+  <p class="mut" style="font-size:12px">«فتحوا» بيتحسب لكل جهاز مرة (رقم عشوائي محفوظ في المتصفح، بدون اسم أو IP). لو حد مسح بيانات المتصفح بيتحسب جهاز جديد. تقدر تضيف ?src=reel1 أو ?src=group_tala لأي لينك تنشره.</p></div>`)
+}
 async function adminTools(){
   const box=document.getElementById('edit');if(!box)return;
   const [{data:cl},{data:rp}]=await Promise.all([
@@ -951,7 +977,7 @@ async function settings(){
     const box=document.getElementById('edit');box.insertAdjacentHTML('beforeend','<div class="nm" style="margin-top:12px">🛡️ البلاغات (للأدمن)</div>'+((rp||[]).map(r=>{const x=ps[r.post_id];return `<div class="card pad" style="margin:6px 0"><div class="mut" style="font-size:12px">السبب: ${esc(r.reason)} · ${ago(r.created_at)}</div><div>${x?esc((x.content||'(صورة)').slice(0,200)):'(البوست اتحذف)'}</div>${x?`<button class="g" data-adel="${x.id}">حذف البوست</button>`:''}<button class="g" data-adr="${r.id}">تجاهل البلاغ</button></div>`}).join('')||'<div class="mut">مفيش بلاغات</div>'));
     box.querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف البوست؟'))return;await sb.from('posts').delete().eq('id',+b.dataset.adel);toast('اتحذف');settings()});
     box.querySelectorAll('[data-adr]').forEach(b=>b.onclick=async()=>{await sb.from('reports').delete().eq('id',+b.dataset.adr);settings()})})()}
-  if(isAdm())adminTools();
+  if(isAdm()){adminTools();statsCard()}
   $.querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',b.dataset.ub);await loadBlocks();toast('تم');settings()});
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
