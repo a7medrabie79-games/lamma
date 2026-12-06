@@ -414,6 +414,9 @@ const okCity=c=>typeof c==='string'&&c.trim().length>=2&&c.trim().length<=40;
 const getCity=()=>{try{const c=localStorage.getItem('beto_city');return okCity(c)?c.trim():'تلا'}catch(e){return 'تلا'}};
 const setCity=c=>{try{localStorage.setItem('beto_city',c)}catch(e){}};
 const cleanTown=t=>String(t||'').replace(/[<>"]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
+const normUser=s=>String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'_').trim().toLowerCase();
+const validUser=s=>/^[\u0621-\u064Aa-z0-9_]{2,30}$/.test(String(s||'').trim());
+const userKey=s=>{const t=String(s||'').trim();if(/^[a-z0-9_]{2,30}$/.test(t))return t;const n=normUser(t);let h=2166136261;for(let i=0;i<n.length;i++){h^=n.charCodeAt(i);h=Math.imul(h,16777619)}return 'u'+(h>>>0).toString(36)+n.length.toString(36)};
 const normCity=t=>String(t||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').split(/\s+/).map(w=>w.replace(/^ال/,'')).filter(Boolean).join(' ').trim().toLowerCase();
 function askTown(cb,cancel){
   const o=modal(`<div class="nm" style="font-size:18px">📍 اسم بلدك</div><p class="mut" style="font-size:13px">اكتب اسم المدينة أو البلد أو المركز بتاعك.</p><input id="tw" maxlength="40" placeholder="مثال: دمنهور" autocomplete="off"><div id="tws"></div><div class="row" style="margin-top:8px"><button id="twok" style="flex:1">تمام</button><button class="g" id="twx">إلغاء</button></div>`);
@@ -627,10 +630,18 @@ async function groupView(){
 }
 async function loadBlocks(){const {data,error}=await sb.from('blocks').select('blocked').eq('blocker',me.id);if(error){blocked=new Set(lcGet('lc_bl')||[]);return}blocked=new Set((data||[]).map(x=>x.blocked));lcSet('lc_bl',[...blocked])}
 async function pollUnread(){if(!me)return;const {count}=await sb.from('notifications').select('*',{count:'exact',head:true}).eq('user_id',me.id).eq('read',false);unread=count||0;const b=document.getElementById('nb');if(b){b.textContent=unread;b.style.display=unread?'':'none'}}
+async function loadPreview(){const box=document.getElementById('pv');if(!box)return;
+  try{const {data,error}=await sb.rpc('public_preview');if(error||!data)return;const ms=data.matches||[],top=data.top||[];
+  if(!ms.length&&!top.length)return;
+  const df=k=>new Date(k).toLocaleString('ar-EG',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+  box.innerHTML=`<div class="card pad" style="text-align:right">${ms.length?`<div class="nm" style="font-size:15px">⚽ الجاي</div>`+ms.map(m=>`<div style="padding:4px 0;font-size:14px"><b>${esc(m.home)} × ${esc(m.away)}</b><div class="un">${esc(m.comp||'')} · ${df(m.kickoff)}</div></div>`).join(''):''}
+  ${top.length?`<div class="nm" style="font-size:15px;margin-top:8px">🏆 الأعلى في الترتيب</div>`+top.map((t,i)=>`<div class="row sp" style="padding:2px 0;font-size:14px"><span>${['🥇','🥈','🥉'][i]||(i+1)} ${esc(t.name)}</span><b>${t.points}</b></div>`).join(''):''}
+  <div class="mut" style="font-size:12px;margin-top:8px">سجّل عشان توقّع نتيجة الماتش وتخش الترتيب.</div></div>`}catch(e){}}
 function authView(mode,msg=''){
   const up=mode==='up';track(up?'auth_up':'auth_in',1);
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
   <p class="mut">محلات وخدمات المنوفية وطنطا، ومعاهم مجتمع الزمالك وتوقعات الماتشات.</p>
+  <div id="pv"></div>
   ${SRC?`<div class="card pad" style="background:#eaf3ff;font-size:14px">⚽ وقّع نتيجة ماتش الزمالك قبل ما يبدأ، وشوف مين الأقرب في الترتيب. سجّل في ١٠ ثواني، من غير إيميل ولا رقم.</div>`:''}
   ${up?'<input id="dn" placeholder="الاسم">':''}
   <input id="un" dir="ltr" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="none" autocomplete="username">
@@ -639,13 +650,14 @@ function authView(mode,msg=''){
   <button style="width:100%;padding:12px" id="go">${up?'إنشاء حساب':'دخول'}</button>
   <p class="mut" style="text-align:center;font-size:12px"><a class="l" href="privacy.html">الخصوصية</a> · <a class="l" href="terms.html">الشروط</a></p><p style="text-align:center"><button class="g" id="sw">${up?'عندي حساب، دخول':'مفيش حساب؟ سجّل'}</button></p></div>`;
   document.getElementById('sw').onclick=()=>authView(up?'in':'up');
+  loadPreview();
   document.getElementById('go').onclick=async()=>{
-    const u=document.getElementById('un').value.trim().toLowerCase(),p=document.getElementById('pw').value,er=document.getElementById('er');
-    if(!/^[a-z0-9_]{3,20}$/.test(u)){er.textContent='اسم المستخدم: 3 إلى 20 حرف إنجليزي أو أرقام أو _';return}
+    const rawU=document.getElementById('un').value.trim(),p=document.getElementById('pw').value,er=document.getElementById('er');
+    if(!validUser(rawU)){er.textContent='اسم المستخدم: ٢ إلى ٣٠ حرف، عربي أو إنجليزي أو أرقام أو _';return}
     if(p.length<6){er.textContent='كلمة السر قصيرة';return}
-    const email=u+'@users.lamma.app';er.textContent='...';
+    const uname=normUser(rawU),email=userKey(rawU)+'@users.lamma.app';er.textContent='...';
     let r;
-    if(up){r=await sb.auth.signUp({email,password:p,options:{data:{username:u,display_name:document.getElementById('dn').value.trim()||u}}})}
+    if(up){r=await sb.auth.signUp({email,password:p,options:{data:{username:uname,display_name:document.getElementById('dn').value.trim()||uname}}})}
     else r=await sb.auth.signInWithPassword({email,password:p});
     if(r.error){er.textContent=/already|registered/i.test(r.error.message)?'اسم المستخدم مأخوذ':/invalid/i.test(r.error.message)?'بيانات غلط':r.error.message;return}
     if(!r.data.session){er.textContent='جرّب الدخول';return}
@@ -852,7 +864,8 @@ function matchAdmin(ms){
 }
 async function rankView(){
   shell('<div class="empty">...</div>');
-  const {data}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);
+  const {data:raw}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);
+  const withP=(raw||[]).filter(p=>Number(p.matches||0)>0);const data=withP.length>5?withP:(raw||[]);
   document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div><div class="pad mut" style="font-size:12px;margin-top:-6px">لعبة للتسلية، من غير جوايز.</div>`+((data||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.points-2*p.exact} توقع صح · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
 }
 async function peopleView(){
