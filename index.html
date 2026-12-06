@@ -424,7 +424,7 @@ async function nearView(){
      +((ls||[]).length&&!q?`<div class="card pad"><div class="nm">🛒 إعلانات في ${esc(city)}</div>${(ls||[]).map(l=>`<div class="row sp" style="padding:6px 0"><span>${esc(l.title)}</span><span style="color:var(--blue);font-weight:800">${l.price==null?'':Number(l.price).toLocaleString('ar-EG')+' ج.م'}</span></div>`).join('')}<button class="s" data-hub="market" style="margin-top:6px">افتح السوق</button></div>`:'');
     document.querySelectorAll('#nl2 [data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});bindHub();
   };
-  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm" style="font-size:18px">📍 كل اللي حواليك</div><div class="row" style="margin-top:6px"><select id="cty" style="flex:1">${cityOpts(city)}</select></div><input id="nq" placeholder="دوّر على محل أو خدمة" style="margin-top:6px"><button id="nm" style="width:100%;margin-top:6px">🏪 سجّل محلك ببلاش</button></div>`+hubBar('near')+'<div id="nl2"></div>';
+  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm" style="font-size:18px">📍 كل اللي حواليك</div><div class="row" style="margin-top:6px"><select id="cty" style="flex:1;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit">${cityOpts(city)}</select></div><input id="nq" placeholder="دوّر على محل أو خدمة" style="margin-top:6px"><button id="nm" style="width:100%;margin-top:6px">🏪 سجّل محلك ببلاش</button></div>`+hubBar('near')+'<div id="nl2"></div>';
   document.getElementById('cty').onchange=e=>{setCity(e.target.value);nearView()};
   document.getElementById('nq').oninput=e=>draw(e.target.value.trim());
   document.getElementById('nm').onclick=()=>pageForm(null,'merchant');
@@ -433,11 +433,11 @@ async function nearView(){
 function pageForm(g,forceKind){
   const edit=!!g;const kind=edit?g.kind:(forceKind||'community');g=g||{};
   const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">${edit?'تعديل البيانات':'صفحة جديدة'}</div><button class="g" id="px">✕</button></div>
-  ${edit?'':`<select id="pk"><option value="community" ${kind==='community'?'selected':''}>صفحة عادية (نادي، قناة...)</option><option value="merchant" ${kind==='merchant'?'selected':''}>🏪 محل أو خدمة</option></select>`}
+  ${edit?'':`<select id="pk" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit"><option value="community" ${kind==='community'?'selected':''}>صفحة عادية (نادي، قناة...)</option><option value="merchant" ${kind==='merchant'?'selected':''}>🏪 محل أو خدمة</option></select>`}
   <input id="pn" maxlength="80" placeholder="الاسم" value="${esc(g.name||'')}"><input id="pc" maxlength="40" placeholder="النوع (مثال: مطعم، صيدلية، كافيه)" value="${esc(g.category||'')}">
-  <select id="pcy">${cityOpts(g.city||getCity())}</select>
+  <select id="pcy" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit">${cityOpts(g.city||getCity())}</select>
   <textarea id="pa" maxlength="300" placeholder="عن الصفحة">${esc(g.about||'')}</textarea>
-  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwa" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
+  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwi" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
   <button style="width:100%;margin-top:8px" id="pb2">${edit?'حفظ':'إنشاء'}</button>`);
   const pk=document.getElementById('pk');if(pk)pk.onchange=()=>{document.getElementById('mf').style.display=pk.value==='merchant'?'block':'none'};
   document.getElementById('px').onclick=()=>o.remove();
@@ -446,7 +446,7 @@ function pageForm(g,forceKind){
     const name=v('pn');if(name.length<2){toast('اكتب الاسم');return}
     const row={name,category:v('pc')||null,about:v('pa')||null,city:v('pcy')};
     if(k==='merchant'){
-      const ph=v('pph'),wa=v('pwa');
+      const ph=v('pph'),wa=v('pwi');
       if(!validPhone(ph)){toast('اكتب رقم تليفون صح');return}
       if(wa&&!validPhone(wa)){toast('رقم الواتساب مش صح');return}
       Object.assign(row,{address:v('pad')||null,phone:cleanPhone(ph),whatsapp:wa?cleanPhone(wa):null,hours:v('pho')||null,sells:v('pse')||null});
