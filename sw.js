@@ -1,4 +1,4 @@
-const C='lamma-v23';
+const C='lamma-v24';
 const CDN='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(async c=>{await c.addAll(['./','icon.svg','manifest.webmanifest']);try{await c.put(CDN,await fetch(CDN))}catch(x){}}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim()))});
