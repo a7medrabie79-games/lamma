@@ -821,24 +821,42 @@ async function notifView(){
   if(unread){await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);unread=0;const b=document.getElementById('nb');if(b)b.style.display='none'}
 }
 const fmt=t=>new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+let matchLg='all';
 async function matchesView(){
   track('matches_view',1);shell('<div class="empty">...</div>');
   const [{data:ms},{data:ps}]=await Promise.all([sb.from('matches').select('*').order('kickoff'),sb.from('predictions').select('*').eq('user_id',me.id)]);
   const mine={};(ps||[]).forEach(p=>mine[p.match_id]=p);const now=Date.now();
   const pts=(p,m)=>p.home_goals===m.home_score&&p.away_goals===m.away_score?3:Math.sign(p.home_goals-p.away_goals)===Math.sign(m.home_score-m.away_score)?1:0;
-  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">اكتب النتيجة اللي شايفها قبل الماتش، والتوقع بيتقفل لما الماتش يبدأ. توقع واحد لكل ماتش. بعد الماتش بتشوف مين جاب النتيجة صح وأنت فين في الترتيب. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div></div>`+(isAdm()?'<div class="card pad"><button class="s" id="adm">🛡️ إدارة الماتشات (أدمن)</button></div>':'')+(ms||[]).map(m=>{
-    const p=mine[m.id],open=new Date(m.kickoff)>now&&m.status!=='finished';
-    let body;
+  const all=(ms||[]).slice().sort((a,b)=>new Date(a.kickoff)-new Date(b.kickoff));
+  const isOpen=m=>new Date(m.kickoff)>now&&m.status!=='finished';
+  const gs=new Map(),slot=k=>{if(!gs.has(k))gs.set(k,{up:[],fin:[]});return gs.get(k)};
+  all.filter(isOpen).forEach(m=>slot(m.competition||'ماتشات').up.push(m));
+  all.filter(m=>!isOpen(m)).reverse().forEach(m=>slot(m.competition||'ماتشات').fin.push(m));
+  const keys=[...gs.keys()].sort((x,y)=>{const a=gs.get(x),b=gs.get(y);
+    if(a.up.length&&!b.up.length)return -1;if(!a.up.length&&b.up.length)return 1;
+    if(a.up.length&&b.up.length)return new Date(a.up[0].kickoff)-new Date(b.up[0].kickoff);
+    return new Date(b.fin[0].kickoff)-new Date(a.fin[0].kickoff)});
+  const mcard=m=>{
+    const p=mine[m.id],open=isOpen(m);let body;
     if(m.status==='finished'){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px">${m.home_score} - ${m.away_score}</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">${p?`توقعك ${p.home_goals}-${p.away_goals} · <b style="color:var(--blue)">${pts(p,m)} نقطة</b>`:'ما توقعتش'}</div>`}
     else if(open){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" id="h${m.id}" value="${p?p.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" id="a${m.id}" value="${p?p.away_goals:''}"><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center"><button data-pr="${m.id}">${p?'تعديل التوقع':'احفظ توقعي'}</button></div>`}
     else{body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت. ${p?`توقعك ${p.home_goals}-${p.away_goals}`:'ما توقعتش'}</div>`}
-    return `<div class="card pad"><div class="row sp"><span class="pill">${esc(m.competition)}</span><span class="un">${fmt(m.kickoff)}</span></div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`}).join('');
+    return `<div class="card pad" data-lg="${esc(m.competition||'ماتشات')}"><div class="row sp"><span class="un">${fmt(m.kickoff)}</span>${m.status==='finished'?'<span class="pill">خلصت</span>':'<span class="pill" style="background:#e6f0ff">جاي</span>'}</div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`};
+  const chipStyle=(on)=>`white-space:nowrap;border:0;border-radius:16px;padding:7px 13px;font-size:13px;font-family:inherit;font-weight:700;background:${on?'var(--blue)':'#e7ebf2'};color:${on?'#fff':'#33415c'}`;
+  const chips=keys.length>1?`<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px"><button data-lgf="all" style="${chipStyle(matchLg==='all')}">كل الدوريات</button>${keys.map(k=>`<button data-lgf="${esc(k)}" style="${chipStyle(matchLg===k)}">${esc(k)}</button>`).join('')}</div>`:'';
+  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">اكتب النتيجة اللي شايفها قبل الماتش، والتوقع بيتقفل لما الماتش يبدأ. توقع واحد لكل ماتش. بعد الماتش بتشوف مين جاب النتيجة صح وأنت فين في الترتيب. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div></div>`+(isAdm()?'<div class="card pad"><button class="s" id="adm">🛡️ إدارة الماتشات (أدمن)</button></div>':'')+chips+keys.map(k=>{const g=gs.get(k);
+    return `<div class="nm" data-lg="${esc(k)}" style="margin:12px 6px 2px;font-size:14px;color:#41506b">⚽ ${esc(k)} <span class="un" style="font-weight:400">· ${g.up.length?g.up.length+' جاي':'مفيش ماتش جاي'}</span></div>`+g.up.map(mcard).join('')+g.fin.map(mcard).join('')}).join('');
   const adb=document.getElementById('adm');if(adb)adb.onclick=()=>matchAdmin(ms||[]);
+  const mainEl=document.getElementById('main');
+  const apply=()=>{mainEl.querySelectorAll('[data-lg]').forEach(el=>{el.style.display=(matchLg==='all'||el.dataset.lg===matchLg)?'':'none'})};
+  mainEl.querySelectorAll('[data-lgf]').forEach(b=>b.onclick=()=>{matchLg=b.dataset.lgf;
+    mainEl.querySelectorAll('[data-lgf]').forEach(x=>{const on=x.dataset.lgf===matchLg;x.style.background=on?'var(--blue)':'#e7ebf2';x.style.color=on?'#fff':'#33415c'});apply()});
+  apply();
   (async()=>{const fin=(ms||[]).filter(m=>m.status==='finished');if(!fin.length)return;
-    const {data:all}=await sb.from('predictions').select('match_id,home_goals,away_goals,user_id').in('match_id',fin.map(m=>m.id)).limit(5000);
-    const uids=[...new Set((all||[]).map(x=>x.user_id))];let nm={};
+    const {data:allp}=await sb.from('predictions').select('match_id,home_goals,away_goals,user_id').in('match_id',fin.map(m=>m.id)).limit(5000);
+    const uids=[...new Set((allp||[]).map(x=>x.user_id))];let nm={};
     if(uids.length){const {data}=await sb.from('profiles').select('id,username,display_name').in('id',uids);(data||[]).forEach(p=>nm[p.id]=p)}
-    fin.forEach(m=>{const pp=(all||[]).filter(x=>x.match_id===m.id);const ex=pp.filter(x=>x.home_goals===m.home_score&&x.away_goals===m.away_score);const ok=pp.filter(x=>Math.sign(x.home_goals-x.away_goals)===Math.sign(m.home_score-m.away_score)).length;
+    fin.forEach(m=>{const pp=(allp||[]).filter(x=>x.match_id===m.id);const ex=pp.filter(x=>x.home_goals===m.home_score&&x.away_goals===m.away_score);const ok=pp.filter(x=>Math.sign(x.home_goals-x.away_goals)===Math.sign(m.home_score-m.away_score)).length;
       const el=document.getElementById('wn'+m.id);if(el)el.innerHTML=`${pp.length} توقّعوا · ${ok} جابوا الفايز أو التعادل صح · ${ex.length} جابوا النتيجة بالظبط${ex.length?'<br>🎯 '+ex.slice(0,20).map(x=>esc((nm[x.user_id]||{}).display_name||(nm[x.user_id]||{}).username||'')).join('، '):''}`})})();
   $.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.pr;const h=document.getElementById('h'+id).value,a=document.getElementById('a'+id).value;
     if(h===''||a===''){toast('اكتب النتيجتين');return}
@@ -862,11 +880,20 @@ function matchAdmin(ms){
     if(!confirm('تأكيد النتيجة '+h+' - '+a+'؟ هتتحسب النقاط فورًا.'))return;
     const {error}=await sb.from('matches').update({home_score:+h,away_score:+a,status:'finished'}).eq('id',id);if(error){toast(error.message);return}o.remove();toast('اتحسبت النقاط');matchesView()});
 }
+let rankLg='all';
 async function rankView(){
   shell('<div class="empty">...</div>');
-  const {data:raw}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);
-  const withP=(raw||[]).filter(p=>Number(p.matches||0)>0);const data=withP.length>5?withP:(raw||[]);
-  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div><div class="pad mut" style="font-size:12px;margin-top:-6px">لعبة للتسلية، من غير جوايز.</div>`+((data||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.points-2*p.exact} توقع صح · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
+  const {data:mcs}=await sb.from('matches').select('competition');
+  const lgs=[...new Set((mcs||[]).map(m=>m.competition).filter(Boolean))];
+  let data;
+  if(rankLg==='all'){const {data:raw}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);data=raw||[]}
+  else{const {data:raw}=await sb.from('leaderboard_league').select('*').eq('competition',rankLg).order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);data=raw||[]}
+  const withP=data.filter(p=>Number(p.played||0)>0);const list=withP.length>5?withP:data;
+  const chipStyle=(on)=>`white-space:nowrap;border:0;border-radius:16px;padding:7px 13px;font-size:13px;font-family:inherit;font-weight:700;background:${on?'var(--blue)':'#e7ebf2'};color:${on?'#fff':'#33415c'}`;
+  const chips=lgs.length>1?`<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px"><button data-rlg="all" style="${chipStyle(rankLg==='all')}">الكل</button>${lgs.map(k=>`<button data-rlg="${esc(k)}" style="${chipStyle(rankLg===k)}">${esc(k)}</button>`).join('')}</div>`:'';
+  const title=rankLg==='all'?'🏆 ترتيب المشجعين (كل التوقعات)':'🏆 ترتيب '+esc(rankLg);
+  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">${title}</div><div class="pad mut" style="font-size:12px;margin-top:-6px">لعبة للتسلية، من غير جوايز. اختار دوري تشوف ترتيبه لوحده.</div>${chips?`<div class="pad" style="padding-top:0">${chips}</div>`:''}`+((list||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.points-2*p.exact} توقع صح · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب في الدوري ده</div>')+`</div>`;
+  document.querySelectorAll('[data-rlg]').forEach(b=>b.onclick=()=>{rankLg=b.dataset.rlg;rankView()});
 }
 async function peopleView(){
   shell('<div class="empty">...</div>');
