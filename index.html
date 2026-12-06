@@ -361,7 +361,7 @@ async function savedView(){
 }
 
 
-function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button></div>`}
+function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button></div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>go(b.dataset.hub))}
 async function eventsView(){
   shell('<div class="empty">...</div>');
@@ -391,6 +391,52 @@ function newEvent(){
     if(error){toast(error.message);return}
     o.remove();toast('اتضافت المناسبة');eventsView();
   };
+}
+
+async function pagesView(){
+  shell('<div class="empty">...</div>');
+  const [{data:ps},{data:mf}]=await Promise.all([
+    sb.from('pages').select('*,page_followers(count)').order('created_at',{ascending:false}).limit(100),
+    sb.from('page_followers').select('page_id').eq('user_id',me.id)]);
+  const mine=new Set((mf||[]).map(x=>x.page_id));
+  const cnt=g=>{const m=g.page_followers;return (Array.isArray(m)?(m[0]&&m[0].count):0)||0};
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📄 الصفحات</div><div class="un">صفحات جمهور الزمالك</div></div><button id="np">➕ اعمل صفحة</button></div>`+hubBar('pages')+((ps||[]).length?(ps||[]).map(g=>`<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1"><div class="nm" style="font-size:17px">${esc(g.name)}</div><div class="un">${esc(g.category||'')}</div></div></div><div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} متابع</span>${mine.has(g.id)?'<span class="pill">بتتابعها</span>':''}</div></div>`).join(''):'<div class="empty">مفيش صفحات لسه. اعمل أول صفحة!</div>');
+  document.getElementById('np').onclick=newPage;bindHub();
+  document.querySelectorAll('[data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});
+}
+function newPage(){
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">صفحة جديدة</div><button class="g" id="px">✕</button></div>
+  <input id="pn" maxlength="80" placeholder="اسم الصفحة"><input id="pc" maxlength="40" placeholder="النوع (مثال: نادي، قناة، محل)"><textarea id="pa" maxlength="300" placeholder="عن الصفحة"></textarea>
+  <button style="width:100%;margin-top:8px" id="pb2">إنشاء</button>`);
+  document.getElementById('px').onclick=()=>o.remove();
+  document.getElementById('pb2').onclick=async()=>{
+    const name=document.getElementById('pn').value.trim(),cat=document.getElementById('pc').value.trim(),ab=document.getElementById('pa').value.trim();
+    if(name.length<2){toast('اكتب اسم الصفحة');return}
+    const {data,error}=await sb.from('pages').insert({name,category:cat||null,about:ab||null,owner:me.id}).select('id').single();
+    if(error){toast(error.message);return}
+    await sb.from('page_followers').insert({page_id:data.id,user_id:me.id});
+    o.remove();window._pid=data.id;go('page');
+  };
+}
+async function pageView(){
+  const pid=window._pid;shell('<div class="empty">...</div>');
+  const [{data:g},{data:ms},{count:mc},{data:mf}]=await Promise.all([
+    sb.from('pages').select('*').eq('id',pid).maybeSingle(),
+    sb.from('posts').select(SEL).eq('page_id',pid).order('created_at',{ascending:false}).limit(feedLimit),
+    sb.from('page_followers').select('*',{count:'exact',head:true}).eq('page_id',pid),
+    sb.from('page_followers').select('user_id').eq('page_id',pid).eq('user_id',me.id)]);
+  if(!g){document.getElementById('main').innerHTML='<div class="empty">الصفحة مش موجودة</div>';return}
+  const joined=(mf||[]).length>0,own=g.owner===me.id;
+  const html=(ms||[]).filter(p=>!blocked.has(p.user_id)).map(postCard).join('')||'<div class="empty">مفيش بوستات على الصفحة لسه</div>';
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}<div class="row" style="margin-top:8px">${own?'<button class="s" id="pf">📷 صورة الصفحة</button>':''}${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'}${own?' <button class="g" id="pdel">حذف الصفحة</button>':''} <button class="g" id="pbk">رجوع</button></div></div></div>
+  ${own?`<div class="card pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div class="fake" id="pfk">اكتب حاجة على الصفحة...</div></div></div>`:''}<div id="list">${html}</div>`;
+  bind();
+  const pfk=document.getElementById('pfk');if(pfk)pfk.onclick=()=>composer(null,pid);
+  document.getElementById('pbk').onclick=pagesView;
+  const pj=document.getElementById('pj');if(pj)pj.onclick=async()=>{const {error}=await sb.from('page_followers').insert({page_id:pid,user_id:me.id});if(error){toast('حصل خطأ');return}toast('بتتابع الصفحة');pageView()};
+  const pu=document.getElementById('pu');if(pu)pu.onclick=async()=>{await sb.from('page_followers').delete().eq('page_id',pid).eq('user_id',me.id);toast('ألغيت المتابعة');pageView()};
+  const pf=document.getElementById('pf');if(pf)pf.onclick=async()=>{const b=await pickImage(512);if(!b)return;try{const u=await upload(b,'pg-');const {error}=await sb.from('pages').update({avatar_url:u}).eq('id',pid);if(error)throw error;toast('اتغيرت');pageView()}catch(e){toast('ما اترفعتش')}};
+  const pdel=document.getElementById('pdel');if(pdel)pdel.onclick=async()=>{if(!confirm('تحذف الصفحة وكل بوستاتها؟'))return;await sb.from('pages').delete().eq('id',pid);go('pages')};
 }
 async function groupsView(){
   shell('<div class="empty">...</div>');
@@ -469,14 +515,14 @@ function shell(inner){
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
-const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
+const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),pages(name,avatar_url,owner),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
 function postCard(p){
-  const mineR=p.likes.find(l=>l.user_id===me.id);const pr=p.profiles;const nc=p.comments[0]?.count||0;const im=safeImg(p.image_url);
+  const mineR=p.likes.find(l=>l.user_id===me.id);const pr=p.profiles;const pg=p.pages;const who=pg?{n:pg.name,a:pg.avatar_url,u:null}:{n:pr.display_name||pr.username,a:pr.avatar_url,u:pr.id};const nc=p.comments[0]?.count||0;const im=safeImg(p.image_url);
   const sh=p.shared;const shHtml=sh?`<div class="shr"><div class="row pad" style="padding-bottom:0"><a class="l" data-u="${sh.profiles.id}">${av(sh.profiles,'sm')}</a><div><div class="nm">${esc(sh.profiles.display_name||sh.profiles.username)}</div><div class="un">${ago(sh.created_at)}</div></div></div>${sh.content?`<div class="ct">${esc(sh.content)}</div>`:''}${safeImg(sh.image_url)?`<img class="pimg" loading="lazy" src="${safeImg(sh.image_url)}">`:''}</div>`:(p.shared_post_id?'<div class="shr pad mut">البوست الأصلي اتحذف</div>':'');
-  return `<div class="card" data-id="${p.id}"><div class="row pad"><a class="l" data-u="${pr.id}">${av(pr)}</a><div style="flex:1"><div class="nm">${esc(pr.display_name||pr.username)}</div><div class="un">@${esc(pr.username)} · ${ago(p.created_at)}</div></div>${p.user_id===me.id?`<button class="g" data-del="${p.id}">حذف</button>`:`<button class="g" data-rep="${p.id}">🚩 إبلاغ</button>`}</div>
+  return `<div class="card" data-id="${p.id}"><div class="row pad">${who.u?`<a class="l" data-u="${who.u}">${av(pr)}</a>`:`<span>${av({avatar_url:pg.avatar_url,username:pg.name})}</span>`}<div style="flex:1"><div class="nm">${esc(who.n)} ${pg?'<span class="pill">صفحة</span>':''}</div><div class="un">${pg?'':`@${esc(pr.username)} · `}${ago(p.created_at)}</div></div>${p.user_id===me.id?`<button class="g" data-del="${p.id}">حذف</button>`:`<button class="g" data-rep="${p.id}">🚩 إبلاغ</button>`}</div>
   ${p.content?`<div class="ct">${esc(p.content)}</div>`:''}${pollHtml(p)}${shHtml}${im?`<img class="pimg" loading="lazy" src="${im}" data-zoom="${im}">`:''}
   <div class="stat"><span>${rxSummary(p.likes)}</span><span class="cmcount" data-n="${nc}">${nc?nc+' تعليق':''}</span></div>
   <div class="acts"><button data-like="${p.id}" style="${mineR?`color:${RX[mineR.kind][2]}`:''}">${mineR?RX[mineR.kind][0]+' '+RX[mineR.kind][1]:'👍 إعجاب'}</button><button data-cm="${p.id}">💬 تعليق</button><button data-share="${p.id}">↪️ مشاركة</button><button data-save="${p.id}">${savedSet.has(p.id)?'🔖 محفوظ':'🔖 حفظ'}</button></div><div id="c${p.id}"></div></div>`;
@@ -545,7 +591,7 @@ async function comments(id){
 function resize(file,max=1280){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('x')),'image/jpeg',.82)};im.onerror=()=>no(new Error('الصورة مش مقروءة'));im.src=u})}
 async function upload(blob,prefix){const path=`${me.id}/${prefix}${Date.now()}.jpg`;const {error}=await sb.storage.from('post-images').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;return sb.storage.from('post-images').getPublicUrl(path).data.publicUrl}
 function pickImage(max){return new Promise(ok=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return ok(null);try{ok(await resize(f,max))}catch(e){toast(e.message);ok(null)}};i.click()})}
-function composer(gid){
+function composer(gid,pid){
   pendingImg=null;
   const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">إنشاء بوست</div><button class="g" id="cx">✕</button></div><div class="row" style="margin:8px 0">${av(me)}<div class="nm">${esc(me.display_name||me.username)}</div></div>
   <textarea id="nt" maxlength="500" style="min-height:110px;font-size:18px" placeholder="بتفكر في إيه يا ${esc(me.display_name||me.username)}؟"></textarea><div id="pv"></div>
@@ -561,9 +607,9 @@ function composer(gid){
     const opts=pollOn?[...document.querySelectorAll('.pop')].map(x=>x.value.trim()).filter(Boolean):[];
     if(pollOn&&opts.length<2){toast('اكتب اختيارين على الأقل');btn.disabled=false;btn.textContent='نشر';return}
     if(opts.length){if(!navigator.onLine){toast('الاستطلاع محتاج نت');btn.disabled=false;btn.textContent='نشر';return}
-      const {data:np,error:e1}=await sb.from('posts').insert({user_id:me.id,content:v,image_url,group_id:gid||null}).select('id').single();if(e1){toast(e1.message);btn.disabled=false;btn.textContent='نشر';return}
-      const {error:e2}=await sb.from('polls').insert({post_id:np.id,options:opts});if(e2)toast('البوست اتنشر بس الاستطلاع فشل');o.remove();if(gid){go('group')}else{feedLimit=20;tab='all';feedView()};return}
-    const {error}=await ins('posts',{user_id:me.id,content:v,image_url,group_id:gid||null});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();if(gid){go('group')}else{feedLimit=20;tab='all';feedView()}}};
+      const {data:np,error:e1}=await sb.from('posts').insert({user_id:me.id,content:v,image_url,group_id:gid||null,page_id:pid||null}).select('id').single();if(e1){toast(e1.message);btn.disabled=false;btn.textContent='نشر';return}
+      const {error:e2}=await sb.from('polls').insert({post_id:np.id,options:opts});if(e2)toast('البوست اتنشر بس الاستطلاع فشل');o.remove();if(pid){go('page')}else if(gid){go('group')}else{feedLimit=20;tab='all';feedView()};return}
+    const {error}=await ins('posts',{user_id:me.id,content:v,image_url,group_id:gid||null,page_id:pid||null});if(error){toast(error.message);btn.disabled=false;btn.textContent='نشر'}else{o.remove();if(pid){go('page')}else if(gid){go('group')}else{feedLimit=20;tab='all';feedView()}}};
 }
 async function storiesHtml(){
   const since=new Date(Date.now()-864e5).toISOString();
@@ -673,7 +719,7 @@ async function profileView(){
   else{document.getElementById('dm').onclick=()=>{if(blocked.has(id))return toast('إلغي الحظر الأول');chatView(id)};document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
   const L=document.getElementById('list');
   if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
-  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).is('group_id',null).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
+  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).is('group_id',null).is('page_id',null).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
 }
 async function settings(){
   const bl=[...blocked];let names={};
