@@ -1,0 +1,39 @@
+{
+ "out": "/downloads/elfaris-history-e10-v2.mp4",
+ "photos": [
+  "assets/tifo1.jpg",
+  "assets/tifo2.jpg"
+ ],
+ "scenes": [
+  {
+   "type": "intro",
+   "dur": 1.5
+  },
+  {
+   "type": "hook",
+   "dur": 2.5,
+   "photo": 0,
+   "dx": -0.28,
+   "kicker": "الحلقة ١٠ - الأخيرة",
+   "text": "١٥ دوري و٥ أفريقيا"
+  },
+  {
+   "type": "captions",
+   "dur": 17.44,
+   "photo": 1,
+   "dx": -0.28,
+   "lines": [
+    "٥ ألقاب في دوري أبطال أفريقيا",
+    "و١٥ لقب دوري، آخرهم ٢٠٢٦",
+    "أول فريق مصري يحتفظ بالكأس",
+    "والحكاية لسه مكملة"
+   ]
+  },
+  {
+   "type": "endcard",
+   "dur": 3.5,
+   "question": "إيه أحب لقب فيهم؟",
+   "cta": "اكتب في الكومنتات"
+  }
+ ]
+}

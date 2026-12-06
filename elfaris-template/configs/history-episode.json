@@ -1,0 +1,15 @@
+{
+  "out": "/downloads/history-sample.mp4",
+  "photos": ["assets/tifo1.jpg", "assets/tifo2.jpg"],
+  "scenes": [
+    {"type": "intro", "dur": 1.5},
+    {"type": "titlecard", "dur": 3.0, "photo": 0, "dx": -0.28,
+     "kicker": "الحلقة ٧", "text": "أول فريق مصري يحتفظ بالكأس", "sub": "الزمالك - ١٩٩٣"},
+    {"type": "captions", "dur": 9.0, "photo": 1, "dx": -0.28,
+     "lines": ["الزمالك كان بطل أفريقيا في ١٩٨٦",
+              "وفي ١٩٩٣ رجع تاني لنفس المنصة",
+              "ومحدش مصري كان عملها قبل كده"]},
+    {"type": "endcard", "dur": 3.0,
+     "question": "عرفت الحكاية من قبل؟", "cta": "قولنا في الكومنتات"}
+  ]
+}
