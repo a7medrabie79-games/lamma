@@ -361,7 +361,7 @@ async function savedView(){
 }
 
 
-function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button></div>`}
+function hubBar(cur){return `<div class="row pad" style="background:#fff;margin:0;border-bottom:1px solid var(--line);gap:8px"><button class="${cur==='groups'?'':'s'}" data-hub="groups">🏘️ جروبات</button><button class="${cur==='events'?'':'s'}" data-hub="events">📅 مناسبات</button><button class="${cur==='pages'?'':'s'}" data-hub="pages">📄 صفحات</button><button class="${cur==='market'?'':'s'}" data-hub="market">🛒 سوق</button></div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>go(b.dataset.hub))}
 async function eventsView(){
   shell('<div class="empty">...</div>');
@@ -437,6 +437,38 @@ async function pageView(){
   const pu=document.getElementById('pu');if(pu)pu.onclick=async()=>{await sb.from('page_followers').delete().eq('page_id',pid).eq('user_id',me.id);toast('ألغيت المتابعة');pageView()};
   const pf=document.getElementById('pf');if(pf)pf.onclick=async()=>{const b=await pickImage(512);if(!b)return;try{const u=await upload(b,'pg-');const {error}=await sb.from('pages').update({avatar_url:u}).eq('id',pid);if(error)throw error;toast('اتغيرت');pageView()}catch(e){toast('ما اترفعتش')}};
   const pdel=document.getElementById('pdel');if(pdel)pdel.onclick=async()=>{if(!confirm('تحذف الصفحة وكل بوستاتها؟'))return;await sb.from('pages').delete().eq('id',pid);go('pages')};
+}
+
+async function marketView(){
+  shell('<div class="empty">...</div>');
+  const {data:ls}=await sb.from('listings').select('*,profiles!listings_seller_fkey(id,username,display_name,avatar_url)').order('created_at',{ascending:false}).limit(100);
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">🛒 سوق الزمالك</div><div class="un">بيع واشتري بين المشجعين</div></div><button id="nl">➕ اعرض حاجة</button></div>`+hubBar('market')+((ls||[]).length?(ls||[]).map(l=>{
+    const im=safeImg(l.image_url),pr=l.profiles,sold=l.status==='sold';
+    return `<div class="card pad"><div class="row"><div style="flex:1"><div class="nm" style="font-size:17px">${esc(l.title)} ${sold?'<span class="pill">اتباع</span>':''}</div><div style="color:var(--blue);font-weight:800;font-size:16px">${l.price==null?'':'💰 '+Number(l.price).toLocaleString('ar-EG')+' ج.م'}</div>${l.description?`<div class="un">${esc(l.description)}</div>`:''}</div>${im?`<img src="${im}" style="width:84px;height:84px;object-fit:cover;border-radius:10px">`:''}</div>
+    <div class="row sp" style="margin-top:6px"><a class="l un" data-u="${pr.id}">${esc(pr.display_name||pr.username)} · ${ago(l.created_at)}</a><span>${l.seller===me.id?`<button class="g" data-ldel="${l.id}">حذف</button>${sold?'':` <button class="s" data-lsold="${l.id}">تم البيع</button>`}`:`<button class="g" data-lmsg="${pr.id}">💬 كلّم البايع</button>`}</span></div></div>`}).join(''):'<div class="empty">مفيش حاجات معروضة لسه</div>');
+  document.getElementById('nl').onclick=newListing;bindHub();bind();
+  document.querySelectorAll('[data-lmsg]').forEach(b=>b.onclick=()=>{if(blocked.has(b.dataset.lmsg))return toast('إلغي الحظر الأول');chatView(b.dataset.lmsg)});
+  document.querySelectorAll('[data-lsold]').forEach(b=>b.onclick=async()=>{await sb.from('listings').update({status:'sold'}).eq('id',+b.dataset.lsold);toast('اتعلم كإنه اتباع');marketView()});
+  document.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=async()=>{if(!confirm('تحذف الإعلان؟'))return;await sb.from('listings').delete().eq('id',+b.dataset.ldel);toast('اتحذف');marketView()});
+}
+function newListing(){
+  let img=null;
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">اعرض حاجة للبيع</div><button class="g" id="lx">✕</button></div>
+  <input id="lt" maxlength="100" placeholder="اسم الحاجة (مثال: تيشيرت الزمالك)">
+  <input id="lp" type="number" inputmode="decimal" min="0" placeholder="السعر بالجنيه">
+  <textarea id="ld" maxlength="300" placeholder="تفاصيل"></textarea>
+  <button class="s" id="li">📷 صورة</button><div id="lpv"></div>
+  <button style="width:100%;margin-top:8px" id="lc">انشر الإعلان</button>`);
+  document.getElementById('lx').onclick=()=>o.remove();
+  document.getElementById('li').onclick=async()=>{const b=await pickImage(1000);if(!b)return;img=b;document.getElementById('lpv').innerHTML=`<div class="prev"><img src="${URL.createObjectURL(b)}"></div>`};
+  document.getElementById('lc').onclick=async()=>{
+    const title=document.getElementById('lt').value.trim(),price=document.getElementById('lp').value,desc=document.getElementById('ld').value.trim();
+    if(title.length<2){toast('اكتب اسم الحاجة');return}
+    let url=null;if(img){try{url=await upload(img,'ls-')}catch(e){toast('الصورة ما اترفعتش');return}}
+    const {error}=await sb.from('listings').insert({title,price:price===''?null:Number(price),description:desc||null,image_url:url,seller:me.id});
+    if(error){toast(error.message);return}
+    o.remove();toast('اتنشر الإعلان');marketView();
+  };
 }
 async function groupsView(){
   shell('<div class="empty">...</div>');
@@ -515,7 +547,7 @@ function shell(inner){
   $.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{viewUser=b.dataset.v==='me'?me.id:null;if(b.dataset.v==='feed'&&history.replaceState)history.replaceState(null,'',location.pathname);ptab='posts';go(b.dataset.v)});
   document.getElementById('rf').onclick=()=>go(view);document.getElementById('sr').onclick=()=>go('search');document.getElementById('sv2').onclick=()=>go('saved');document.getElementById('gr').onclick=()=>go('groups');
 }
-function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView})[v]()}
+function go(v){view=v;window.scrollTo(0,0);({feed:feedView,reels:reelsView,matches:matchesView,rank:rankView,people:peopleView,notif:notifView,msgs:msgsView,chat:()=>chatView(window._chatWith),me:profileView,user:profileView,post:postView,search:searchView,saved:savedView,follows:followsView,groups:groupsView,group:groupView,events:eventsView,pages:pagesView,page:pageView,market:marketView})[v]()}
 const PSEL='id,username,display_name,avatar_url';
 const SEL=`*,profiles!posts_user_id_fkey(${PSEL}),likes(user_id,kind),comments(count),poll:polls(options,poll_votes(user_id,option)),pages(name,avatar_url,owner),shared:shared_post_id(id,content,image_url,created_at,profiles!posts_user_id_fkey(${PSEL}))`;
 function rxSummary(likes){if(!likes.length)return '';const c={};likes.forEach(l=>c[l.kind]=(c[l.kind]||0)+1);const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3);return top.map(k=>RX[k][0]).join('')+' '+likes.length}
