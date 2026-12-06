@@ -325,7 +325,7 @@ function detailsHtml(p){
 async function followsView(){
   const id=folUser||me.id,fol=folMode==='followers';
   shell('<div class="empty">...</div>');
-  const {data:rows}=await sb.from('follows').select('follower,following,created_at').eq(fol?'following':'follower',id).order('created_at',{ascending:false}).limit(200);
+  const {data:rows}=await sb.from('follows').select('follower,following').eq(fol?'following':'follower',id).limit(200);
   const ids=[...new Set((rows||[]).map(r=>fol?r.follower:r.following))].filter(x=>!blocked.has(x));
   const [{data:ps},{data:myf}]=await Promise.all([ids.length?sb.from('profiles').select(PSEL+',bio').in('id',ids):Promise.resolve({data:[]}),sb.from('follows').select('following').eq('follower',me.id)]);
   const fs=new Set((myf||[]).map(x=>x.following));const by={};(ps||[]).forEach(p=>by[p.id]=p);
@@ -404,12 +404,12 @@ function postCard(p){
   <div class="stat"><span>${rxSummary(p.likes)}</span><span class="cmcount" data-n="${nc}">${nc?nc+' تعليق':''}</span></div>
   <div class="acts"><button data-like="${p.id}" style="${mineR?`color:${RX[mineR.kind][2]}`:''}">${mineR?RX[mineR.kind][0]+' '+RX[mineR.kind][1]:'👍 إعجاب'}</button><button data-cm="${p.id}">💬 تعليق</button><button data-share="${p.id}">↪️ مشاركة</button><button data-save="${p.id}">${savedSet.has(p.id)?'🔖 محفوظ':'🔖 حفظ'}</button></div><div id="c${p.id}"></div></div>`;
 }
-async function postsHtml(q){
+async function postsHtml(q,emptyMsg){
   let {data,error}=await q;const ck='lc_'+view+tab+(viewUser||'');let off='';
   if(error&&isNet(error)&&lcGet(ck)){data=lcGet(ck);error=null;off='<div class="empty" style="padding:8px">📴 أوفلاين، ده آخر فيد اتحمّل</div>'}
   if(error)return `<div class="empty">${esc(error.message)}</div>`;lcSet(ck,data);
   const full=data.length;data=data.filter(p=>!blocked.has(p.user_id));
-  if(!data.length)return '<div class="empty">مفيش بوستات لسه. كن أول واحد!</div>';
+  if(!data.length)return `<div class="empty">${emptyMsg||'مفيش بوستات لسه. كن أول واحد!'}</div>`;
   return off+data.map(postCard).join('')+(full>=feedLimit?'<div style="text-align:center;padding:12px"><button class="s" id="more">عرض أكثر</button></div>':'');
 }
 async function setReaction(id,kind){
@@ -596,7 +596,7 @@ async function profileView(){
   else{document.getElementById('dm').onclick=()=>{if(blocked.has(id))return toast('إلغي الحظر الأول');chatView(id)};document.getElementById('fb').onclick=()=>toggleFollow(id,isF,profileView);document.getElementById('bk').onclick=async()=>{if(blocked.has(id)){await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',id)}else{if(!confirm('تحظر المستخدم ده؟ مش هتشوف بوستاته.'))return;await sb.from('blocks').insert({blocker:me.id,blocked:id});await sb.from('follows').delete().eq('follower',me.id).eq('following',id)}await loadBlocks();toast('تم');profileView()}}
   const L=document.getElementById('list');
   if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
-  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(feedLimit));bind()}
+  else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
 }
 async function settings(){
   const bl=[...blocked];let names={};
