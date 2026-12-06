@@ -400,19 +400,22 @@ async function pagesView(){
     sb.from('page_followers').select('page_id').eq('user_id',me.id)]);
   const mine=new Set((mf||[]).map(x=>x.page_id));
   const cnt=g=>{const m=g.page_followers;return (Array.isArray(m)?(m[0]&&m[0].count):0)||0};
-  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📄 الصفحات</div><div class="un">صفحات جمهور الزمالك</div></div><button id="np">➕ اعمل صفحة</button></div>`+hubBar('pages')+((ps||[]).length?(ps||[]).map(g=>`<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?'<span class="pill">🏪 محل</span>':''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city):''}</div></div></div><div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} متابع</span>${mine.has(g.id)?'<span class="pill">بتتابعها</span>':''}</div></div>`).join(''):'<div class="empty">مفيش صفحات لسه. اعمل أول صفحة!</div>');
+  document.getElementById('main').innerHTML=`<div class="card pad row sp"><div><div class="nm" style="font-size:18px">📄 الصفحات</div><div class="un">صفحات جمهور الزمالك</div></div><button id="np">➕ اعمل صفحة</button></div>`+hubBar('pages')+((ps||[]).length?(ps||[]).map(g=>`<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?(g.owner?'<span class="pill">🏪 محل</span>':'<span class="pill">⚪ غير موثّق</span>'):''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city):''}</div></div></div><div class="row sp" style="margin-top:6px"><span class="un">👥 ${cnt(g)} متابع</span>${mine.has(g.id)?'<span class="pill">بتتابعها</span>':''}</div></div>`).join(''):'<div class="empty">مفيش صفحات لسه. اعمل أول صفحة!</div>');
   document.getElementById('np').onclick=newPage;bindHub();
   document.querySelectorAll('[data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});
 }
-const CITIES=['طنطا','الزمالك','القاهرة','الجيزة','الإسكندرية','المنصورة','أخرى'];
-const getCity=()=>{try{const c=localStorage.getItem('beto_city');return CITIES.includes(c)?c:'طنطا'}catch(e){return 'طنطا'}};
+const CITY_GROUPS=[['المنوفية',['تلا','شبين الكوم','منوف','الشهداء','قويسنا','الباجور','أشمون','بركة السبع','السادات','سرس الليان']],['الغربية',['طنطا','المحلة الكبرى']],['مدن تانية',['الزمالك','القاهرة','الجيزة','الإسكندرية','المنصورة','أخرى']]];
+const CITIES=CITY_GROUPS.flatMap(g=>g[1]);
+const getCity=()=>{try{const c=localStorage.getItem('beto_city');return CITIES.includes(c)?c:'تلا'}catch(e){return 'تلا'}};
 const setCity=c=>{try{localStorage.setItem('beto_city',c)}catch(e){}};
-const cityOpts=sel=>CITIES.map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('');
+const cityOpts=sel=>CITY_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(c=>`<option ${c===sel?'selected':''}>${c}</option>`).join('')}</optgroup>`).join('');
+const isAdm=()=>me&&me.username==='a7med';
+const nz=t=>String(t||'').replace(/[\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'').toLowerCase();
 const cleanPhone=s=>{let d=String(s||'').replace(/[^\d+]/g,'');if(d.startsWith('+'))d='+'+d.slice(1).replace(/\+/g,'');else d=d.replace(/\+/g,'');return d};
 const waNum=s=>{let d=String(s||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='2'+d;return d};
 const validPhone=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=8&&d.length<=15};
 function logEv(pid,k){try{sb.rpc('log_page_event',{pid,k}).then(()=>{},()=>{})}catch(e){}}
-function mcard(g){return `<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1;min-width:0"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?'<span class="pill">🏪 محل</span>':''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city):''}</div></div></div>${g.sells?`<div style="margin-top:6px">${esc(g.sells.slice(0,110))}</div>`:''}${g.hours?`<div class="un" style="margin-top:4px">🕒 ${esc(g.hours)}</div>`:''}</div>`}
+function mcard(g){return `<div class="card pad" data-pg="${g.id}"><div class="row"><span>${av({avatar_url:g.avatar_url,username:g.name})}</span><div style="flex:1;min-width:0"><div class="nm" style="font-size:17px">${esc(g.name)} ${g.kind==='merchant'?(g.owner?'<span class="pill">🏪 محل</span>':'<span class="pill">⚪ غير موثّق</span>'):''}</div><div class="un">${esc(g.category||'')}${g.city?' · 📍 '+esc(g.city)+(g.area?'، '+esc(g.area):''):''}</div></div></div>${g.sells?`<div style="margin-top:6px">${esc(g.sells.slice(0,110))}</div>`:''}${g.hours?`<div class="un" style="margin-top:4px">🕒 ${esc(g.hours)}</div>`:''}</div>`}
 async function nearView(){
   shell('<div class="empty">...</div>');const city=getCity();
   const [{data:ms},{data:ls}]=await Promise.all([
@@ -420,7 +423,7 @@ async function nearView(){
     sb.from('listings').select('id,title,price,image_url,created_at,status,seller').eq('city',city).neq('status','sold').order('created_at',{ascending:false}).limit(30)]);
   const draw=q=>{
     const f=(ms||[]).filter(g=>!q||[g.name,g.category,g.sells,g.address].join(' ').includes(q));
-    document.getElementById('nl2').innerHTML=(f.length?f.map(mcard).join(''):`<div class="empty">${q?'مفيش نتيجة':'مفيش محلات في '+esc(city)+' لسه.<br>عندك محل أو خدمة؟ سجّلها ببلاش وخلّي الناس تلاقيك.'}</div>`)
+    document.getElementById('nl2').innerHTML=(f.length?f.map(mcard).join(''):`<div class="empty">${q?'مفيش نتيجة':'مفيش محلات في '+esc(city)+' لسه.<br>عندك محل أو خدمة؟ سجّلها ببلاش، أو دوّر على صفحة محلك لو اتضافت واستلمها.'}</div>`)
      +((ls||[]).length&&!q?`<div class="card pad"><div class="nm">🛒 إعلانات في ${esc(city)}</div>${(ls||[]).map(l=>`<div class="row sp" style="padding:6px 0"><span>${esc(l.title)}</span><span style="color:var(--blue);font-weight:800">${l.price==null?'':Number(l.price).toLocaleString('ar-EG')+' ج.م'}</span></div>`).join('')}<button class="s" data-hub="market" style="margin-top:6px">افتح السوق</button></div>`:'');
     document.querySelectorAll('#nl2 [data-pg]').forEach(e=>e.onclick=()=>{window._pid=+e.dataset.pg;go('page')});bindHub();
   };
@@ -437,7 +440,7 @@ function pageForm(g,forceKind){
   <input id="pn" maxlength="80" placeholder="الاسم" value="${esc(g.name||'')}"><input id="pc" maxlength="40" placeholder="النوع (مثال: مطعم، صيدلية، كافيه)" value="${esc(g.category||'')}">
   <select id="pcy" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit">${cityOpts(g.city||getCity())}</select>
   <textarea id="pa" maxlength="300" placeholder="عن الصفحة">${esc(g.about||'')}</textarea>
-  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwi" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
+  <div id="mf" style="display:${kind==='merchant'?'block':'none'}"><input id="par" maxlength="60" placeholder="المنطقة (مثال: شارع البحر)" value="${esc(g.area||'')}"><input id="pad" maxlength="160" placeholder="العنوان" value="${esc(g.address||'')}"><input id="pph" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم التليفون" value="${esc(g.phone||'')}"><input id="pwi" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم واتساب (اختياري)" value="${esc(g.whatsapp||'')}"><input id="pho" maxlength="100" placeholder="مواعيد الشغل (مثال: يوميًا ١٠ص - ١٢م)" value="${esc(g.hours||'')}"><textarea id="pse" maxlength="400" placeholder="بتبيع إيه أو بتقدم إيه؟">${esc(g.sells||'')}</textarea><p class="mut" style="font-size:12px">العنوان والأرقام هتظهر لكل الناس.</p></div>
   <button style="width:100%;margin-top:8px" id="pb2">${edit?'حفظ':'إنشاء'}</button>`);
   const pk=document.getElementById('pk');if(pk)pk.onchange=()=>{document.getElementById('mf').style.display=pk.value==='merchant'?'block':'none'};
   document.getElementById('px').onclick=()=>o.remove();
@@ -449,7 +452,7 @@ function pageForm(g,forceKind){
       const ph=v('pph'),wa=v('pwi');
       if(!validPhone(ph)){toast('اكتب رقم تليفون صح');return}
       if(wa&&!validPhone(wa)){toast('رقم الواتساب مش صح');return}
-      Object.assign(row,{address:v('pad')||null,phone:cleanPhone(ph),whatsapp:wa?cleanPhone(wa):null,hours:v('pho')||null,sells:v('pse')||null});
+      Object.assign(row,{area:v('par')||null,address:v('pad')||null,phone:cleanPhone(ph),whatsapp:wa?cleanPhone(wa):null,hours:v('pho')||null,sells:v('pse')||null});
     }
     if(edit){const {error}=await sb.from('pages').update(row).eq('id',g.id);if(error){toast(error.message);return}o.remove();toast('اتحفظ');pageView();return}
     row.kind=k;row.owner=me.id;
@@ -468,13 +471,14 @@ async function pageView(){
     sb.from('page_followers').select('*',{count:'exact',head:true}).eq('page_id',pid),
     sb.from('page_followers').select('user_id').eq('page_id',pid).eq('user_id',me.id)]);
   if(!g){document.getElementById('main').innerHTML='<div class="empty">الصفحة مش موجودة</div>';return}
-  const joined=(mf||[]).length>0,own=g.owner===me.id,mer=g.kind==='merchant';
-  if(!own)logEv(pid,'view');
+  const joined=(mf||[]).length>0,own=g.owner===me.id,mer=g.kind==='merchant',unc=mer&&!g.owner,mod=own||isAdm();
+  let myc=null;if(unc){const {data:cr}=await sb.from('claim_requests').select('status').eq('page_id',pid).eq('user_id',me.id).maybeSingle();myc=cr}
+  if(!own&&g.owner)logEv(pid,'view');
   let st={};if(own&&mer){const {data:sd}=await sb.rpc('page_stats',{pid});(sd||[]).forEach(r=>st[r.kind]={w:Number(r.week),t:Number(r.total)})}
   const sg=k=>st[k]||{w:0,t:0};
   const html=(ms||[]).filter(p=>!blocked.has(p.user_id)).map(postCard).join('')||'<div class="empty">مفيش بوستات على الصفحة لسه</div>';
   const photos=(g.photos||[]).map(safeImg).filter(Boolean);
-  const info=mer?`<div style="margin-top:8px">${g.address?`<div>📍 ${esc(g.address)}${g.city?'، '+esc(g.city):''}</div>`:g.city?`<div>📍 ${esc(g.city)}</div>`:''}${g.hours?`<div>🕒 ${esc(g.hours)}</div>`:''}${g.sells?`<div style="margin-top:4px">🛍️ ${esc(g.sells)}</div>`:''}</div>
+  const info=mer?`<div style="margin-top:8px">${g.address?`<div>📍 ${esc(g.address)}${g.area?'، '+esc(g.area):''}${g.city?'، '+esc(g.city):''}</div>`:g.city?`<div>📍 ${esc(g.city)}</div>`:''}${g.hours?`<div>🕒 ${esc(g.hours)}</div>`:''}${g.sells?`<div style="margin-top:4px">🛍️ ${esc(g.sells)}</div>`:''}</div>
    <div class="row" style="margin-top:8px">${g.phone?`<a class="btn" id="pcall" href="tel:${esc(cleanPhone(g.phone))}" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;background:var(--blue);color:#fff">📞 اتصل</a>`:''}${g.whatsapp?`<a id="pwa" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum(g.whatsapp))}" style="flex:1;text-align:center;text-decoration:none;padding:10px;border-radius:8px;background:#25d366;color:#fff">💬 واتساب</a>`:''}</div>
    ${photos.length?`<div style="display:flex;gap:6px;overflow-x:auto;margin-top:8px">${photos.map((u,i)=>`<span style="position:relative;flex:none"><img src="${u}" style="width:120px;height:120px;object-fit:cover;border-radius:10px">${own?`<button class="g" data-rph="${i}" style="position:absolute;top:2px;left:2px;background:#fffc">🗑️</button>`:''}</span>`).join('')}</div>`:''}`:'';
   const stats=own&&mer?`<div class="card pad" style="border:1px dashed var(--line)"><div class="nm">📊 إحصائيات صفحتك (ليك بس)</div><div class="un">آخر ٧ أيام / الإجمالي</div>
@@ -482,9 +486,11 @@ async function pageView(){
    <div class="row sp"><span>📞 دوسات على زر الاتصال</span><b>${sg('call').w} / ${sg('call').t}</b></div>
    <div class="row sp"><span>💬 دوسات على زر واتساب</span><b>${sg('whatsapp').w} / ${sg('whatsapp').t}</b></div>
    <div class="mut" style="font-size:12px;margin-top:6px">ده عدد الدوسات على الأزرار بس. مش معناه إن مكالمة اتعملت أو إن حد اشترى. كل شخص بيتحسب مرة في اليوم.</div></div>`:'';
-  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad">${g.listed?'':'<div class="pill" style="margin-bottom:6px">🙈 الصفحة مخفية عن الناس</div>'}<div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}${info}<div class="row" style="margin-top:8px;flex-wrap:wrap">${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'} <button class="g" id="pbk">رجوع</button></div>
-  ${own?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="s" id="pf">📷 صورة الصفحة</button>${mer&&photos.length<6?' <button class="s" id="pph2">🖼️ أضف صورة</button>':''} <button class="s" id="ped">✏️ تعديل</button> <button class="s" id="plist">${g.listed?'🙈 إخفاء':'👁️ إظهار'}</button> <button class="g" id="pdel">حذف</button></div>`:''}</div></div>
-  ${stats}${own?`<div class="card pad"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div class="fake" id="pfk">اكتب حاجة على الصفحة...</div></div></div>`:''}<div id="list">${html}</div>`;
+  document.getElementById('main').innerHTML=`<div class="card" style="margin-top:0"><div class="pad">${g.listed?'':'<div class="pill" style="margin-bottom:6px">🙈 الصفحة مخفية عن الناس</div>'}${unc?'<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px;margin-bottom:8px;font-size:13px">⚪ <b>صفحة غير موثّقة.</b> البيانات دي اتجمعت من مصادر عامة، مش من صاحب المحل، والمحل ماأكّدهاش ولا بيؤيد بيتو. لو ده محلك استلم الصفحة، ولو فيه غلط أو عايز تشيلها بلّغنا.</div>':''}<div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div style="flex:1;min-width:0"><div class="nm" style="font-size:20px">${esc(g.name)}</div><div class="un">${esc(g.category||'')}${unc?' · غير موثّق':''} · 👥 ${mc||0} متابع</div></div></div>${g.about?`<div style="margin-top:6px">${esc(g.about)}</div>`:''}${info}<div class="row" style="margin-top:8px;flex-wrap:wrap">${joined?'<button class="s" id="pu">إلغاء المتابعة</button>':'<button id="pj">متابعة الصفحة</button>'} <button class="g" id="pbk">رجوع</button></div>
+  ${unc&&!isAdm()?`<div class="row" style="margin-top:8px;flex-wrap:wrap">${myc?`<span class="pill">${myc.status==='pending'?'طلب الاستلام قيد المراجعة':myc.status==='rejected'?'طلب الاستلام اترفض':''}</span>`:'<button id="pclaim">🏪 ده محلي، استلم الصفحة</button>'} <button class="s" id="prep">🚩 بلّغ عن خطأ / اطلب الحذف</button></div>`:''}
+  ${mer&&!unc&&!own?'<div class="row" style="margin-top:8px"><button class="g" id="prep">🚩 بلّغ</button></div>':''}
+  ${mod?`<div class="row" style="margin-top:8px;flex-wrap:wrap">${own?'<button class="s" id="pf">📷 صورة الصفحة</button>':'<span class="pill">🛡️ أدمن</span>'}${mer&&own&&photos.length<6?' <button class="s" id="pph2">🖼️ أضف صورة</button>':''} <button class="s" id="ped">✏️ تعديل</button> <button class="s" id="plist">${g.listed?'🙈 إخفاء':'👁️ إظهار'}</button> <button class="g" id="pdel">حذف</button></div>`:''}</div></div>
+  ${stats}${true?`<div class="card pad" style="display:${own?'block':'none'}"><div class="row">${av({avatar_url:g.avatar_url,username:g.name})}<div class="fake" id="pfk">اكتب حاجة على الصفحة...</div></div></div>`:''}<div id="list">${html}</div>`;
   bind();
   const pfk=document.getElementById('pfk');if(pfk)pfk.onclick=()=>composer(null,pid);
   document.getElementById('pbk').onclick=()=>mer&&g.city?nearView():pagesView();
@@ -498,6 +504,27 @@ async function pageView(){
   const pe=document.getElementById('ped');if(pe)pe.onclick=()=>pageForm(g);
   const pl=document.getElementById('plist');if(pl)pl.onclick=async()=>{await sb.from('pages').update({listed:!g.listed}).eq('id',pid);toast(g.listed?'اتخفت':'ظهرت');pageView()};
   const pdel=document.getElementById('pdel');if(pdel)pdel.onclick=async()=>{if(!confirm('تحذف الصفحة وكل بوستاتها؟'))return;await sb.from('pages').delete().eq('id',pid);go('pages')};
+  const pcl=document.getElementById('pclaim');if(pcl)pcl.onclick=()=>claimForm(g);
+  const prp=document.getElementById('prep');if(prp)prp.onclick=()=>reportForm(g);
+}
+function claimForm(g){
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">استلام صفحة ${esc(g.name)}</div><button class="g" id="cx">✕</button></div>
+  <p class="mut" style="font-size:13px">الاستلام بيتراجع يدويًا قبل ما تبقى إنت صاحب الصفحة. اكتب رقم نقدر نتأكد بيه إنك صاحب المحل أو المسؤول عنه.</p>
+  <input id="cc" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقمك للتواصل"><textarea id="cn" maxlength="300" placeholder="إنت مين بالنسبة للمحل؟ (صاحب، مدير...)"></textarea>
+  <button style="width:100%;margin-top:8px" id="cb">ابعت الطلب</button>`);
+  document.getElementById('cx').onclick=()=>o.remove();
+  document.getElementById('cb').onclick=async()=>{const c=document.getElementById('cc').value.trim();if(!validPhone(c)){toast('اكتب رقم صح');return}
+    const {error}=await sb.from('claim_requests').insert({page_id:g.id,user_id:me.id,contact:cleanPhone(c),note:document.getElementById('cn').value.trim()||null});
+    if(error){toast(/duplicate/.test(error.message)?'طلبك متبعت قبل كده':error.message);return}o.remove();toast('الطلب اتبعت وهيتراجع');pageView()};
+}
+function reportForm(g){
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">بلاغ عن ${esc(g.name)}</div><button class="g" id="rx">✕</button></div>
+  <select id="rr" style="width:100%;padding:12px;border-radius:10px;border:0;background:#f0f2f5;font:inherit"><option value="wrong">فيه بيانات غلط</option><option value="remove">أنا صاحب المحل وعايز الصفحة تتشال</option><option value="missing">المحل مقفول أو مش موجود</option><option value="other">حاجة تانية</option></select>
+  <textarea id="rn" maxlength="300" placeholder="التفاصيل (مثال: الرقم الصح كذا)"></textarea><input id="rc" dir="ltr" inputmode="tel" maxlength="20" placeholder="رقم للتواصل (اختياري)">
+  <button style="width:100%;margin-top:8px" id="rb">ابعت البلاغ</button>`);
+  document.getElementById('rx').onclick=()=>o.remove();
+  document.getElementById('rb').onclick=async()=>{const {error}=await sb.from('page_reports').insert({page_id:g.id,reporter:me.id,reason:document.getElementById('rr').value,note:document.getElementById('rn').value.trim()||null,contact:document.getElementById('rc').value.trim()||null});
+    if(error){toast(error.message);return}o.remove();toast('وصلنا البلاغ، شكرًا')};
 }
 async function marketView(){
   shell('<div class="empty">...</div>');
@@ -760,21 +787,46 @@ async function matchesView(){
   const [{data:ms},{data:ps}]=await Promise.all([sb.from('matches').select('*').order('kickoff'),sb.from('predictions').select('*').eq('user_id',me.id)]);
   const mine={};(ps||[]).forEach(p=>mine[p.match_id]=p);const now=Date.now();
   const pts=(p,m)=>p.home_goals===m.home_score&&p.away_goals===m.away_score?3:Math.sign(p.home_goals-p.away_goals)===Math.sign(m.home_score-m.away_score)?1:0;
-  document.getElementById('main').innerHTML=`<div class="pad mut" style="font-size:13px">توقّع النتيجة قبل ما الماتش يبدأ. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.</div>`+(ms||[]).map(m=>{
+  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">اكتب النتيجة اللي شايفها قبل الماتش، والتوقع بيتقفل لما الماتش يبدأ. توقع واحد لكل ماتش. بعد الماتش بتشوف مين جاب النتيجة صح وأنت فين في الترتيب. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div></div>`+(isAdm()?'<div class="card pad"><button class="s" id="adm">🛡️ إدارة الماتشات (أدمن)</button></div>':'')+(ms||[]).map(m=>{
     const p=mine[m.id],open=new Date(m.kickoff)>now&&m.status!=='finished';
     let body;
     if(m.status==='finished'){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px">${m.home_score} - ${m.away_score}</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">${p?`توقعك ${p.home_goals}-${p.away_goals} · <b style="color:var(--blue)">${pts(p,m)} نقطة</b>`:'ما توقعتش'}</div>`}
     else if(open){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" id="h${m.id}" value="${p?p.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" id="a${m.id}" value="${p?p.away_goals:''}"><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center"><button data-pr="${m.id}">${p?'تعديل التوقع':'احفظ توقعي'}</button></div>`}
     else{body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت. ${p?`توقعك ${p.home_goals}-${p.away_goals}`:'ما توقعتش'}</div>`}
-    return `<div class="card pad"><div class="row sp"><span class="pill">${esc(m.competition)}</span><span class="un">${fmt(m.kickoff)}</span></div>${body}</div>`}).join('');
+    return `<div class="card pad"><div class="row sp"><span class="pill">${esc(m.competition)}</span><span class="un">${fmt(m.kickoff)}</span></div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`}).join('');
+  const adb=document.getElementById('adm');if(adb)adb.onclick=()=>matchAdmin(ms||[]);
+  (async()=>{const fin=(ms||[]).filter(m=>m.status==='finished');if(!fin.length)return;
+    const {data:all}=await sb.from('predictions').select('match_id,home_goals,away_goals,user_id').in('match_id',fin.map(m=>m.id)).limit(5000);
+    const uids=[...new Set((all||[]).map(x=>x.user_id))];let nm={};
+    if(uids.length){const {data}=await sb.from('profiles').select('id,username,display_name').in('id',uids);(data||[]).forEach(p=>nm[p.id]=p)}
+    fin.forEach(m=>{const pp=(all||[]).filter(x=>x.match_id===m.id);const ex=pp.filter(x=>x.home_goals===m.home_score&&x.away_goals===m.away_score);const ok=pp.filter(x=>Math.sign(x.home_goals-x.away_goals)===Math.sign(m.home_score-m.away_score)).length;
+      const el=document.getElementById('wn'+m.id);if(el)el.innerHTML=`${pp.length} توقّعوا · ${ok} جابوا الفايز أو التعادل صح · ${ex.length} جابوا النتيجة بالظبط${ex.length?'<br>🎯 '+ex.slice(0,20).map(x=>esc((nm[x.user_id]||{}).display_name||(nm[x.user_id]||{}).username||'')).join('، '):''}`})})();
   $.querySelectorAll('[data-pr]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.pr;const h=document.getElementById('h'+id).value,a=document.getElementById('a'+id).value;
     if(h===''||a===''){toast('اكتب النتيجتين');return}
     const {error}=await sb.from('predictions').upsert({match_id:id,user_id:me.id,home_goals:+h,away_goals:+a});if(error)toast('التوقع اتقفل أو حصل خطأ');else{b.textContent='اتحفظ ✓';toast('اتحفظ توقعك')}});
 }
+function cairoISO(v){const [d,t]=v.split('T');const [y,mo,da]=d.split('-').map(Number),[h,mi]=t.split(':').map(Number);let u=Date.UTC(y,mo-1,da,h,mi);
+  for(let i=0;i<2;i++){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(u));const g=k=>+parts.find(p=>p.type===k).value;const loc=Date.UTC(g('year'),g('month')-1,g('day'),g('hour'),g('minute'));u+=Date.UTC(y,mo-1,da,h,mi)-loc}
+  return new Date(u).toISOString()}
+function matchAdmin(ms){
+  const pend=ms.filter(m=>m.status!=='finished');
+  const o=modal(`<div class="row sp"><div class="nm" style="font-size:18px">إدارة الماتشات</div><button class="g" id="mx">✕</button></div>
+  <div class="nm" style="margin-top:8px">➕ ماتش جديد (الوقت بتوقيت القاهرة)</div>
+  <input id="mh" maxlength="40" placeholder="الفريق صاحب الأرض"><input id="ma" maxlength="40" placeholder="الفريق الضيف"><input id="mc" maxlength="40" placeholder="البطولة" value="الدوري المصري"><input id="mk" type="datetime-local">
+  <button style="width:100%;margin-top:6px" id="madd">أضف الماتش</button>
+  <div class="nm" style="margin-top:14px">✅ إدخال النتيجة النهائية</div>
+  ${pend.map(m=>`<div class="row sp" style="padding:6px 0"><span style="flex:1;font-size:13px">${esc(m.home_team)} × ${esc(m.away_team)}<br><span class="mut">${fmt(m.kickoff)}</span></span><input type="number" min="0" max="30" inputmode="numeric" id="sh${m.id}" style="width:54px"><b>-</b><input type="number" min="0" max="30" inputmode="numeric" id="sa${m.id}" style="width:54px"><button data-sfin="${m.id}">تأكيد</button></div>`).join('')||'<div class="mut">مفيش ماتشات مستنية</div>'}`);
+  document.getElementById('mx').onclick=()=>o.remove();
+  document.getElementById('madd').onclick=async()=>{const v=i=>document.getElementById(i).value.trim();if(!v('mh')||!v('ma')||!v('mk')){toast('كمّل البيانات');return}
+    const {error}=await sb.from('matches').insert({home_team:v('mh'),away_team:v('ma'),competition:v('mc')||'ماتش',kickoff:cairoISO(v('mk')),status:'scheduled'});if(error){toast(error.message);return}o.remove();toast('اتضاف');matchesView()};
+  o.querySelectorAll('[data-sfin]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.sfin,h=document.getElementById('sh'+id).value,a=document.getElementById('sa'+id).value;if(h===''||a===''){toast('اكتب النتيجتين');return}
+    if(!confirm('تأكيد النتيجة '+h+' - '+a+'؟ هتتحسب النقاط فورًا.'))return;
+    const {error}=await sb.from('matches').update({home_score:+h,away_score:+a,status:'finished'}).eq('id',id);if(error){toast(error.message);return}o.remove();toast('اتحسبت النقاط');matchesView()});
+}
 async function rankView(){
   shell('<div class="empty">...</div>');
   const {data}=await sb.from('leaderboard').select('*').order('points',{ascending:false}).order('exact',{ascending:false}).limit(100);
-  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div>`+((data||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
+  document.getElementById('main').innerHTML=`<div class="card"><div class="pad nm">🏆 ترتيب المشجعين (توقعات الماتشات)</div><div class="pad mut" style="font-size:12px;margin-top:-6px">لعبة للتسلية، من غير جوايز.</div>`+((data||[]).filter(p=>!blocked.has(p.id)).map((p,i)=>`<div class="lb" ${p.id===me.id?'style="background:var(--bl2)"':''}><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div>${av(p)}<div style="flex:1"><div class="nm">${esc(p.display_name||p.username)}</div><div class="un">${p.played} ماتش · ${p.points-2*p.exact} توقع صح · ${p.exact} نتيجة بالظبط</div></div><b style="color:var(--blue);font-size:18px">${p.points}</b></div>`).join('')||'<div class="empty">لسه مفيش ترتيب</div>')+`</div>`;
 }
 async function peopleView(){
   shell('<div class="empty">...</div>');
@@ -813,6 +865,78 @@ async function profileView(){
   if(ptab==='photos'){const {data}=await sb.from('posts').select('id,image_url').eq('user_id',id).not('image_url','is',null).order('created_at',{ascending:false}).limit(60);L.innerHTML=(data||[]).length?`<div class="grid" style="background:#fff">${data.map(x=>`<img src="${safeImg(x.image_url)}" data-ph="${x.id}">`).join('')}</div>`:'<div class="empty">مفيش صور</div>';L.querySelectorAll('[data-ph]').forEach(e=>e.onclick=()=>{viewPost=+e.dataset.ph;go('post')})}
   else{L.innerHTML=await postsHtml(sb.from('posts').select(SEL).eq('user_id',id).is('group_id',null).is('page_id',null).order('created_at',{ascending:false}).limit(feedLimit),'مفيش بوستات لسه');bind()}
 }
+function parseRows(t){
+  t=String(t||'').replace(/\r/g,'').trim();if(!t)return [];
+  const d=t.split('\n')[0].includes('\t')?'\t':(t.split('\n')[0].includes(';')&&!t.split('\n')[0].includes(',')?';':',');
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(f.trim());f=''}
+    else if(c==='\n'){row.push(f.trim());rows.push(row);row=[];f=''}
+    else f+=c}
+  row.push(f.trim());rows.push(row);
+  return rows.filter(r=>r.some(x=>x));
+}
+async function checkBatch(text){
+  let rows=parseRows(text);
+  if(rows.length&&/^(name|الاسم|اسم)$/i.test((rows[0][0]||'').trim()))rows=rows.slice(1);
+  const {data:ex}=await sb.from('pages').select('name,city,phone').limit(10000);
+  const keys=new Set(),phones=new Set();
+  (ex||[]).forEach(p=>{keys.add(nz(p.name)+'|'+nz(p.city));const ph=String(p.phone||'').replace(/\D/g,'').slice(-10);if(ph.length>=8)phones.add(ph)});
+  const cityMap=new Map(CITIES.map(c=>[nz(c),c]));
+  return rows.map((r,i)=>{
+    const [name='',category='',city='',area='',phone='',address='',source_note='']=r;
+    const o={n:i+1,name:name.trim(),category:category.trim(),city:cityMap.get(nz(city))||'',area:area.trim(),phone:phone.trim(),address:address.trim(),source_note:source_note.trim(),err:''};
+    if(o.name.length<2)o.err='الاسم ناقص';
+    else if(o.name.length>80)o.err='الاسم طويل';
+    else if(!o.city)o.err='المدينة مش في القايمة: '+city;
+    else if(o.phone&&!validPhone(o.phone))o.err='الرقم مش صح';
+    else if(!o.phone&&!o.address)o.err='لازم رقم أو عنوان';
+    else{
+      const k=nz(o.name)+'|'+nz(o.city),ph=o.phone.replace(/\D/g,'').slice(-10);
+      if(keys.has(k))o.err='مكرر (الاسم والمدينة)';
+      else if(ph.length>=8&&phones.has(ph))o.err='مكرر (الرقم)';
+      else{keys.add(k);if(ph.length>=8)phones.add(ph)}
+    }
+    return o});
+}
+function bulkImport(box){
+  box.insertAdjacentHTML('beforeend',`<div class="nm" style="margin-top:14px">📥 إضافة محلات بالجملة (أدمن)</div>
+  <p class="mut" style="font-size:12px">الصق سطر لكل محل، الأعمدة بالترتيب: الاسم، النوع، المدينة، المنطقة، الرقم، العنوان، ملاحظة المصدر (اختياري). فاصل الأعمدة فاصلة أو Tab. أقصى حاجة ٢٠٠ سطر في المرة. هيتضافوا كصفحات «غير موثّقة».</p>
+  <textarea id="bk" dir="rtl" style="min-height:120px;direction:rtl" placeholder="مطعم النيل,مطعم,تلا,شارع البحر,01012345678,بجوار المحطة,زيارة"></textarea>
+  <div class="row"><button class="s" id="bkc">راجع الأول</button><button id="bki" disabled>أضف الصالح</button></div><div id="bkr" class="mut"></div>`);
+  let ok=[];
+  document.getElementById('bkc').onclick=async()=>{
+    const rows=await checkBatch(document.getElementById('bk').value);
+    if(rows.length>200){document.getElementById('bkr').textContent='أكتر من ٢٠٠ سطر';return}
+    ok=rows.filter(r=>!r.err);const bad=rows.filter(r=>r.err);
+    document.getElementById('bkr').innerHTML=`<div>✅ صالح: <b>${ok.length}</b> · ❌ مرفوض: <b>${bad.length}</b></div>`+bad.map(r=>`<div style="font-size:12px">سطر ${r.n}: ${esc(r.name)} (${esc(r.err)})</div>`).join('');
+    document.getElementById('bki').disabled=!ok.length};
+  document.getElementById('bki').onclick=async()=>{
+    const b=document.getElementById('bki');b.disabled=true;let n=0,fail='';
+    for(let i=0;i<ok.length;i+=50){
+      const chunk=ok.slice(i,i+50).map(r=>({name:r.name,category:r.category||null,city:r.city,area:r.area||null,phone:r.phone?cleanPhone(r.phone):null,address:r.address||null,source_note:r.source_note||null,kind:'merchant',owner:null,source:'import',created_by:me.id,listed:true}));
+      const {data,error}=await sb.from('pages').insert(chunk).select('id');
+      if(error){fail=error.message;break}n+=(data||[]).length}
+    document.getElementById('bkr').innerHTML=`<div>اتضاف <b>${n}</b> محل${fail?' · وقف عند خطأ: '+esc(fail):''}</div>`;ok=[]};
+}
+async function adminTools(){
+  const box=document.getElementById('edit');if(!box)return;
+  const [{data:cl},{data:rp}]=await Promise.all([
+    sb.from('claim_requests').select('id,page_id,user_id,contact,note,created_at,pages(name,city)').eq('status','pending').order('created_at').limit(50),
+    sb.from('page_reports').select('id,page_id,reason,note,contact,created_at,pages(name,city,listed)').eq('status','open').order('created_at').limit(50)]);
+  let nm={};const ids=[...new Set((cl||[]).map(c=>c.user_id))];
+  if(ids.length){const {data}=await sb.from('profiles').select('id,username,display_name').in('id',ids);(data||[]).forEach(p=>nm[p.id]=p)}
+  const RS={wrong:'بيانات غلط',remove:'صاحب المحل عايز يشيلها',missing:'مقفول/مش موجود',other:'تانية'};
+  box.insertAdjacentHTML('beforeend',`<div class="nm" style="margin-top:14px">🏪 طلبات استلام صفحات (${(cl||[]).length})</div>`+((cl||[]).map(c=>`<div class="card pad" style="margin:6px 0"><div><b>${esc(c.pages?c.pages.name:'')}</b> · ${esc(c.pages?c.pages.city||'':'')}</div><div class="mut" style="font-size:12px">من: ${esc((nm[c.user_id]||{}).display_name||(nm[c.user_id]||{}).username||'')} · رقم: <span dir="ltr">${esc(c.contact)}</span></div>${c.note?`<div style="font-size:13px">${esc(c.note)}</div>`:''}<div class="row" style="margin-top:6px"><button data-cap="${c.id}">✅ وافق</button><button class="g" data-crj="${c.id}">رفض</button><button class="s" data-cop="${c.page_id}">افتح الصفحة</button></div></div>`).join('')||'<div class="mut">مفيش</div>')+`<div class="nm" style="margin-top:14px">🚩 بلاغات على صفحات (${(rp||[]).length})</div>`+((rp||[]).map(r=>`<div class="card pad" style="margin:6px 0"><div><b>${esc(r.pages?r.pages.name:'')}</b> · ${esc(r.pages?r.pages.city||'':'')}</div><div class="mut" style="font-size:12px">${esc(RS[r.reason]||r.reason)}${r.contact?' · <span dir="ltr">'+esc(r.contact)+'</span>':''}</div>${r.note?`<div style="font-size:13px">${esc(r.note)}</div>`:''}<div class="row" style="margin-top:6px"><button class="g" data-rhd="${r.id}:${r.page_id}">🙈 إخفاء الصفحة</button><button class="s" data-rdn="${r.id}">تم</button><button class="s" data-cop="${r.page_id}">افتح</button></div></div>`).join('')||'<div class="mut">مفيش</div>'));
+  box.querySelectorAll('[data-cap]').forEach(b=>b.onclick=async()=>{const {error}=await sb.rpc('approve_claim',{cid:+b.dataset.cap});toast(error?error.message:'اتوافق، الصفحة بقت بتاعته');settings()});
+  box.querySelectorAll('[data-crj]').forEach(b=>b.onclick=async()=>{await sb.from('claim_requests').update({status:'rejected'}).eq('id',+b.dataset.crj);toast('اترفض');settings()});
+  box.querySelectorAll('[data-cop]').forEach(b=>b.onclick=()=>{window._pid=+b.dataset.cop;go('page')});
+  box.querySelectorAll('[data-rhd]').forEach(b=>b.onclick=async()=>{const [rid,pid]=b.dataset.rhd.split(':');await sb.from('pages').update({listed:false}).eq('id',+pid);await sb.from('page_reports').update({status:'done'}).eq('id',+rid);toast('اتخفت');settings()});
+  box.querySelectorAll('[data-rdn]').forEach(b=>b.onclick=async()=>{await sb.from('page_reports').update({status:'done'}).eq('id',+b.dataset.rdn);settings()});
+  bulkImport(box);
+}
 async function settings(){
   const bl=[...blocked];let names={};
   if(bl.length){const {data}=await sb.from('profiles').select('id,username,display_name').in('id',bl);(data||[]).forEach(p=>names[p.id]=p)}
@@ -827,6 +951,7 @@ async function settings(){
     const box=document.getElementById('edit');box.insertAdjacentHTML('beforeend','<div class="nm" style="margin-top:12px">🛡️ البلاغات (للأدمن)</div>'+((rp||[]).map(r=>{const x=ps[r.post_id];return `<div class="card pad" style="margin:6px 0"><div class="mut" style="font-size:12px">السبب: ${esc(r.reason)} · ${ago(r.created_at)}</div><div>${x?esc((x.content||'(صورة)').slice(0,200)):'(البوست اتحذف)'}</div>${x?`<button class="g" data-adel="${x.id}">حذف البوست</button>`:''}<button class="g" data-adr="${r.id}">تجاهل البلاغ</button></div>`}).join('')||'<div class="mut">مفيش بلاغات</div>'));
     box.querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{if(!confirm('حذف البوست؟'))return;await sb.from('posts').delete().eq('id',+b.dataset.adel);toast('اتحذف');settings()});
     box.querySelectorAll('[data-adr]').forEach(b=>b.onclick=async()=>{await sb.from('reports').delete().eq('id',+b.dataset.adr);settings()})})()}
+  if(isAdm())adminTools();
   $.querySelectorAll('[data-ub]').forEach(b=>b.onclick=async()=>{await sb.from('blocks').delete().eq('blocker',me.id).eq('blocked',b.dataset.ub);await loadBlocks();toast('تم');settings()});
 }
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
