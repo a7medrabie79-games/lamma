@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>بيتو</title><meta name="theme-color" content="#1877f2">
+<title>بيتو</title><meta name="theme-color" content="#1877f2"><meta name="description" content="بيتو: محلات وخدمات المنوفية وطنطا، ومجتمع الزمالك وتوقعات الماتشات."><meta property="og:title" content="بيتو"><meta property="og:description" content="محلات وخدمات المنوفية وطنطا، ومجتمع الزمالك وتوقعات الماتشات."><meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="بيتو">
 <style>
 :root{--bg:#f0f2f5;--card:#fff;--line:#dadde1;--tx:#050505;--mut:#65676b;--blue:#1877f2;--bl2:#e7f3ff;--red:#e41e3f}
@@ -606,7 +606,7 @@ async function pollUnread(){if(!me)return;const {count}=await sb.from('notificat
 function authView(mode,msg=''){
   const up=mode==='up';
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
-  <p class="mut">مجتمع جمهور الزمالك: بوستات وصور وتوقعات الماتشات.</p>
+  <p class="mut">محلات وخدمات المنوفية وطنطا، ومعاهم مجتمع الزمالك وتوقعات الماتشات.</p>
   ${up?'<input id="dn" placeholder="الاسم">':''}
   <input id="un" dir="ltr" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="none" autocomplete="username">
   <input id="pw" type="password" dir="ltr" placeholder="كلمة السر (6 حروف على الأقل)" autocomplete="${up?'new-password':'current-password'}">
