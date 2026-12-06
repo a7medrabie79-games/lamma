@@ -644,7 +644,7 @@ function authView(mode,msg=''){
   <div id="pv"></div>
   ${SRC?`<div class="card pad" style="background:#eaf3ff;font-size:14px">⚽ وقّع نتيجة ماتش الزمالك قبل ما يبدأ، وشوف مين الأقرب في الترتيب. سجّل في ١٠ ثواني، من غير إيميل ولا رقم.</div>`:''}
   ${up?'<input id="dn" placeholder="الاسم">':''}
-  <input id="un" dir="ltr" placeholder="اسم المستخدم (إنجليزي وأرقام)" autocapitalize="none" autocomplete="username">
+  <input id="un" dir="ltr" placeholder="اسم المستخدم (عربي أو إنجليزي)" autocapitalize="none" autocomplete="username">
   <input id="pw" type="password" dir="ltr" placeholder="كلمة السر (6 حروف على الأقل)" autocomplete="${up?'new-password':'current-password'}">
   <div class="err" id="er">${msg}</div>
   <button style="width:100%;padding:12px" id="go">${up?'إنشاء حساب':'دخول'}</button>
