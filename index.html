@@ -832,7 +832,7 @@ async function guestBoard(){
   const main=document.getElementById('main');
   let data=null;try{const r=await sb.rpc('public_board');if(!r.error)data=r.data}catch(e){}
   if(!data){main.innerHTML='<div class="empty">مش قادرين نحمّل الماتشات دلوقتي. جرّب تاني بعد شوية.</div>';return}
-  const ms=data.matches||[],top=data.top||[],now=Date.now();
+  const ms=(data.matches||[]).filter(m=>m.status!=='finished'||(m.hs!=null&&m.as!=null)),top=data.top||[],now=Date.now();
   const isOpen=m=>m.status!=='finished'&&new Date(m.kickoff)>now;
   const isStale=m=>m.status!=='finished'&&new Date(m.kickoff).getTime()+9e6<now;
   const gs=new Map();ms.forEach(m=>{const k=m.comp||'ماتشات';if(!gs.has(k))gs.set(k,[]);gs.get(k).push(m)});
@@ -881,7 +881,7 @@ async function matchesView(){
     return new Date(b.fin[0].kickoff)-new Date(a.fin[0].kickoff)});
   const mcard=m=>{
     const p=mine[m.id],open=isOpen(m);let body;
-    if(m.status==='finished'){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px">${m.home_score} - ${m.away_score}</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">${p?`توقعك ${p.home_goals}-${p.away_goals} · <b style="color:var(--blue)">${pts(p,m)} نقطة</b>`:'ما توقعتش'}</div>`}
+    if(m.status==='finished'){const hs=m.home_score!=null&&m.away_score!=null;body=hs?`<div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px">${m.home_score} - ${m.away_score}</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">${p?`توقعك ${p.home_goals}-${p.away_goals} · <b style="color:var(--blue)">${pts(p,m)} نقطة</b>`:'ما توقعتش'}</div>`:`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">النتيجة مش متاحة${p?` · توقعك ${p.home_goals}-${p.away_goals}`:''}</div>`}
     else if(open){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" id="h${m.id}" value="${p?p.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" id="a${m.id}" value="${p?p.away_goals:''}"><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center"><button data-pr="${m.id}">${p?'تعديل التوقع':'احفظ توقعي'}</button></div>`}
     else{body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت. ${p?`توقعك ${p.home_goals}-${p.away_goals}`:'ما توقعتش'}</div>`}
     return `<div class="card pad" data-lg="${esc(m.competition||'ماتشات')}"><div class="row sp"><span class="un">${fmtKick(m.kickoff)}</span>${m.status==='finished'?'<span class="pill">خلصت</span>':(new Date(m.kickoff).getTime()+9e6<now?'<span class="pill" style="background:#fff3e0">مستنية النتيجة</span>':'<span class="pill" style="background:#e6f0ff">جاي</span>')}</div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`};
