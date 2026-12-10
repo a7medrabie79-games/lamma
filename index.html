@@ -112,7 +112,7 @@ async function init(){track('open',1);
   let data=null;
   if(session){try{const r=await sb.from('profiles').select('*').eq('id',session.user.id).single();data=r.data;if(data)lcSet('lc_me',data);else if(!isNet(r.error)){await sb.auth.signOut();localStorage.removeItem('lc_me');return authView('in')}}catch(e){}}
   if(!data&&!navigator.onLine)data=lcGet('lc_me');
-  if(!data)return authView('in');
+  if(!data)return SRC?guestBoard():authView('in');
   me=data;await loadBlocks();loadSaved();offBar();flushOutbox();
   const pid=new URLSearchParams(location.search).get('p');
   const qs=new URLSearchParams(location.search);const rid=qs.get('r');const srcQ=qs.get('src');if(rid){reelStart=+rid;go('reels')}else if(pid){viewPost=+pid;go('post')}else if(srcQ){go('matches')}else go('feed');
@@ -642,6 +642,7 @@ function authView(mode,msg=''){
   $.innerHTML=`<div class="box" style="padding-top:50px;min-height:100vh"><h1 class="logo" style="font-size:44px">بيتو</h1>
   <p class="mut">محلات وخدمات المنوفية وطنطا، ومعاهم مجتمع الزمالك وتوقعات الماتشات.</p>
   <div id="pv"></div>
+  <button class="s" style="width:100%;margin:0 0 8px" id="gv">👀 شوف الماتشات والترتيب من غير حساب</button>
   ${SRC?`<div class="card pad" style="background:#eaf3ff;font-size:14px">⚽ وقّع نتيجة ماتش الزمالك قبل ما يبدأ، وشوف مين الأقرب في الترتيب. سجّل في ١٠ ثواني، من غير إيميل ولا رقم.</div>`:''}
   ${up?'<input id="dn" placeholder="الاسم">':''}
   <input id="un" dir="ltr" placeholder="اسم المستخدم (عربي أو إنجليزي)" autocapitalize="none" autocomplete="username">
@@ -651,6 +652,7 @@ function authView(mode,msg=''){
   <p class="mut" style="text-align:center;font-size:12px"><a class="l" href="privacy.html">الخصوصية</a> · <a class="l" href="terms.html">الشروط</a></p><p style="text-align:center"><button class="g" id="sw">${up?'عندي حساب، دخول':'مفيش حساب؟ سجّل'}</button></p></div>`;
   document.getElementById('sw').onclick=()=>authView(up?'in':'up');
   loadPreview();
+  const gvb=document.getElementById('gv');if(gvb)gvb.onclick=()=>guestBoard();
   document.getElementById('go').onclick=async()=>{
     const rawU=document.getElementById('un').value.trim(),p=document.getElementById('pw').value,er=document.getElementById('er');
     if(!validUser(rawU)){er.textContent='اسم المستخدم: ٢ إلى ٣٠ حرف، عربي أو إنجليزي أو أرقام أو _';return}
@@ -822,6 +824,46 @@ async function notifView(){
 }
 const fmt=t=>new Date(t).toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
 const fmtKick=t=>{if(!t)return 'الوقت لسه مش متأكد';const d=new Date(t);if(isNaN(d))return 'الوقت لسه مش متأكد';if(d.toISOString().slice(11,19)==='00:00:00')return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Cairo'})+' · الوقت لسه مش متأكد';return fmt(t)};
+let guestLg='all';
+async function guestBoard(){
+  track('guest_board',1);
+  $.innerHTML=`<div class="top"><div class="bar"><h1 class="logo">بيتو</h1><div><button class="g" id="gIn">دخول / تسجيل</button></div></div></div><div id="main"><div class="empty">...</div></div>`;
+  document.getElementById('gIn').onclick=()=>authView('in');
+  const main=document.getElementById('main');
+  let data=null;try{const r=await sb.rpc('public_board');if(!r.error)data=r.data}catch(e){}
+  if(!data){main.innerHTML='<div class="empty">مش قادرين نحمّل الماتشات دلوقتي. جرّب تاني بعد شوية.</div>';return}
+  const ms=data.matches||[],top=data.top||[],now=Date.now();
+  const isOpen=m=>m.status!=='finished'&&new Date(m.kickoff)>now;
+  const isStale=m=>m.status!=='finished'&&new Date(m.kickoff).getTime()+9e6<now;
+  const gs=new Map();ms.forEach(m=>{const k=m.comp||'ماتشات';if(!gs.has(k))gs.set(k,[]);gs.get(k).push(m)});
+  gs.forEach(a=>a.sort((x,y)=>{const xo=x.status!=='finished',yo=y.status!=='finished';if(xo!==yo)return xo?-1:1;return xo?new Date(x.kickoff)-new Date(y.kickoff):new Date(y.kickoff)-new Date(x.kickoff)}));
+  const keys=[...gs.keys()].sort((a,b)=>new Date(gs.get(a)[0].kickoff)-new Date(gs.get(b)[0].kickoff));
+  const gc=m=>{
+    const pill=m.status==='finished'?'<span class="pill">خلصت</span>':isStale(m)?'<span class="pill" style="background:#fff3e0">مستنية النتيجة</span>':'<span class="pill" style="background:#e6f0ff">جاي</span>';
+    let body;
+    if(m.status==='finished'){
+      body=`<div class="score"><div class="team">${esc(m.home)}</div><b style="font-size:26px">${m.hs} - ${m.as}</b><div class="team">${esc(m.away)}</div></div><div style="text-align:center" class="mut">${m.n?`${m.n} توقّعوا · ${m.ok} جابوا الفايز أو التعادل · ${m.ex} جابوا النتيجة بالظبط`:'ما حدش توقّع الماتش ده'}</div>`;
+    } else if(isOpen(m)){
+      const t=m.top&&m.top.c?`<div style="text-align:center" class="mut">${m.n} توقّعوا${m.top.c>1?` · أكتر توقع ${m.top.h}-${m.top.a} (${m.top.c})`:''}</div>`:'<div style="text-align:center" class="mut">لسه محدش توقّع، كن أول واحد</div>';
+      body=`<div class="score"><div class="team">${esc(m.home)}</div><b style="font-size:22px">×</b><div class="team">${esc(m.away)}</div></div>${t}<div style="text-align:center;margin-top:6px"><button data-gp="${m.id}">وقّع نتيجتك</button></div>`;
+    } else {
+      body=`<div class="score"><div class="team">${esc(m.home)}</div><b>×</b><div class="team">${esc(m.away)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت.${m.n?` ${m.n} توقّعوا.`:''}${isStale(m)?' النتيجة لسه بتتسجل.':''}</div>`;
+    }
+    return `<div class="card pad"><div class="row sp"><span class="un">${fmtKick(m.kickoff)}</span>${pill}</div>${body}</div>`;
+  };
+  const chipStyle=on=>`white-space:nowrap;border:0;border-radius:16px;padding:7px 13px;font-size:13px;font-family:inherit;font-weight:700;background:${on?'var(--blue)':'#e7ebf2'};color:${on?'#fff':'#33415c'}`;
+  const chips=keys.length>1?`<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px"><button data-glg="all" style="${chipStyle(guestLg==='all')}">كل الدوريات</button>${keys.map(k=>`<button data-glg="${esc(k)}" style="${chipStyle(guestLg===k)}">${esc(k)}</button>`).join('')}</div>`:'';
+  main.innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">توقّع النتيجة قبل الماتش، والتوقع بيتقفل أول ما الكورة تبدأ. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div><div class="mut" style="font-size:11px;margin-top:6px">مواعيد ونتايج بعض الدوريات من <a href="https://www.openligadb.de" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">OpenLigaDB</a> · رخصة ODbL 1.0</div></div>`
+   +(top.length?`<div class="card"><div class="pad nm">🏆 الأعلى في الترتيب</div>${top.map((t,i)=>`<div class="lb"><div class="rk">${['🥇','🥈','🥉'][i]||i+1}</div><div style="flex:1"><div class="nm">${esc(t.name||'')}</div></div><b style="color:var(--blue);font-size:18px">${t.points}</b></div>`).join('')}</div>`:'')
+   +chips+keys.map(k=>`<div data-glg2="${esc(k)}"><div class="nm" style="margin:12px 6px 2px;font-size:14px;color:#41506b">⚽ ${esc(k)}</div>`+gs.get(k).map(gc).join('')+`</div>`).join('')
+   +`<div class="card pad" style="background:#eaf3ff;text-align:center"><div class="nm">عايز توقّع وتخش الترتيب؟</div><div class="mut" style="font-size:13px;margin:4px 0 8px">سجّل في ١٠ ثواني: اسم مستخدم وكلمة سر، من غير إيميل ولا رقم.</div><button id="gJoin" style="width:100%;padding:12px">سجّل وابدأ توقّع</button></div><p class="mut" style="text-align:center;font-size:12px"><a class="l" href="privacy.html">الخصوصية</a> · <a class="l" href="terms.html">الشروط</a></p>`;
+  const join=()=>authView('up','سجّل عشان توقّع نتيجتك وتخش الترتيب.');
+  document.getElementById('gJoin').onclick=join;
+  main.querySelectorAll('[data-gp]').forEach(b=>b.onclick=join);
+  const apply=()=>main.querySelectorAll('[data-glg2]').forEach(el=>{el.style.display=(guestLg==='all'||el.dataset.glg2===guestLg)?'':'none'});
+  main.querySelectorAll('[data-glg]').forEach(b=>b.onclick=()=>{guestLg=b.dataset.glg;main.querySelectorAll('[data-glg]').forEach(x=>{const on=x.dataset.glg===guestLg;x.style.background=on?'var(--blue)':'#e7ebf2';x.style.color=on?'#fff':'#33415c'});apply()});
+  apply();
+}
 let matchLg='all';
 async function matchesView(){
   track('matches_view',1);shell('<div class="empty">...</div>');
@@ -842,12 +884,13 @@ async function matchesView(){
     if(m.status==='finished'){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px">${m.home_score} - ${m.away_score}</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">${p?`توقعك ${p.home_goals}-${p.away_goals} · <b style="color:var(--blue)">${pts(p,m)} نقطة</b>`:'ما توقعتش'}</div>`}
     else if(open){body=`<div class="score"><div class="team">${esc(m.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" id="h${m.id}" value="${p?p.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" id="a${m.id}" value="${p?p.away_goals:''}"><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center"><button data-pr="${m.id}">${p?'تعديل التوقع':'احفظ توقعي'}</button></div>`}
     else{body=`<div class="score"><div class="team">${esc(m.home_team)}</div><b>×</b><div class="team">${esc(m.away_team)}</div></div><div style="text-align:center" class="mut">الماتش بدأ، التوقعات اتقفلت. ${p?`توقعك ${p.home_goals}-${p.away_goals}`:'ما توقعتش'}</div>`}
-    return `<div class="card pad" data-lg="${esc(m.competition||'ماتشات')}"><div class="row sp"><span class="un">${fmtKick(m.kickoff)}</span>${m.status==='finished'?'<span class="pill">خلصت</span>':'<span class="pill" style="background:#e6f0ff">جاي</span>'}</div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`};
+    return `<div class="card pad" data-lg="${esc(m.competition||'ماتشات')}"><div class="row sp"><span class="un">${fmtKick(m.kickoff)}</span>${m.status==='finished'?'<span class="pill">خلصت</span>':(new Date(m.kickoff).getTime()+9e6<now?'<span class="pill" style="background:#fff3e0">مستنية النتيجة</span>':'<span class="pill" style="background:#e6f0ff">جاي</span>')}</div>${body}${m.status==='finished'?`<div id="wn${m.id}" class="mut" style="font-size:13px;margin-top:6px"></div>`:''}</div>`};
   const chipStyle=(on)=>`white-space:nowrap;border:0;border-radius:16px;padding:7px 13px;font-size:13px;font-family:inherit;font-weight:700;background:${on?'var(--blue)':'#e7ebf2'};color:${on?'#fff':'#33415c'}`;
   const chips=keys.length>1?`<div style="display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px"><button data-lgf="all" style="${chipStyle(matchLg==='all')}">كل الدوريات</button>${keys.map(k=>`<button data-lgf="${esc(k)}" style="${chipStyle(matchLg===k)}">${esc(k)}</button>`).join('')}</div>`:'';
-  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">اكتب النتيجة اللي شايفها قبل الماتش، والتوقع بيتقفل لما الماتش يبدأ. توقع واحد لكل ماتش. بعد الماتش بتشوف مين جاب النتيجة صح وأنت فين في الترتيب. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div><div class="mut" style="font-size:11px;margin-top:6px">مواعيد ونتايج بعض الدوريات من <a href="https://www.openligadb.de" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">OpenLigaDB</a> · رخصة ODbL 1.0</div></div>`+(isAdm()?'<div class="card pad"><button class="s" id="adm">🛡️ إدارة الماتشات (أدمن)</button></div>':'')+chips+keys.map(k=>{const g=gs.get(k);
+  document.getElementById('main').innerHTML=`<div class="card pad"><div class="nm">⚽ توقّع نتيجة الماتش</div><div class="mut" style="font-size:13px;margin-top:4px">اكتب النتيجة اللي شايفها قبل الماتش، والتوقع بيتقفل لما الماتش يبدأ. توقع واحد لكل ماتش. بعد الماتش بتشوف مين جاب النتيجة صح وأنت فين في الترتيب. النتيجة بالظبط = 3 نقاط، الفايز أو التعادل صح = نقطة.<br><b>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان.</b></div><div class="mut" style="font-size:11px;margin-top:6px">مواعيد ونتايج بعض الدوريات من <a href="https://www.openligadb.de" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">OpenLigaDB</a> · رخصة ODbL 1.0</div></div>`+(isAdm()?'<div class="card pad"><button class="s" id="adm">🛡️ إدارة الماتشات (أدمن)</button></div>':'')+(()=>{const st=(ms||[]).filter(m=>m.status!=='finished'&&new Date(m.kickoff).getTime()+9e6<now);if(!st.length)return '';return `<div class="card pad" style="background:#fff3e0"><div class="nm">⚠️ ${st.length} ماتش خلص ومستني النتيجة</div><div class="mut" style="font-size:12px;margin-top:4px">${st.slice(0,4).map(m=>esc(m.home_team)+' × '+esc(m.away_team)).join(' · ')}</div>${isAdm()?'<button class="s" style="width:100%;margin-top:8px" id="adm2">سجّل النتيجة دلوقتي</button>':'<div class="mut" style="font-size:12px;margin-top:4px">النتيجة بتتسجل يدوي، والنقاط بتتحسب أول ما تتسجل.</div>'}</div>`})()+chips+keys.map(k=>{const g=gs.get(k);
     return `<div class="nm" data-lg="${esc(k)}" style="margin:12px 6px 2px;font-size:14px;color:#41506b">⚽ ${esc(k)} <span class="un" style="font-weight:400">· ${g.up.length?g.up.length+' جاي':'مفيش ماتش جاي'}</span></div>`+g.up.map(mcard).join('')+g.fin.map(mcard).join('')}).join('');
   const adb=document.getElementById('adm');if(adb)adb.onclick=()=>matchAdmin(ms||[]);
+  const adb2=document.getElementById('adm2');if(adb2)adb2.onclick=()=>matchAdmin(ms||[]);
   const mainEl=document.getElementById('main');
   const apply=()=>{mainEl.querySelectorAll('[data-lg]').forEach(el=>{el.style.display=(matchLg==='all'||el.dataset.lg===matchLg)?'':'none'})};
   mainEl.querySelectorAll('[data-lgf]').forEach(b=>b.onclick=()=>{matchLg=b.dataset.lgf;
