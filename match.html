@@ -97,11 +97,13 @@ const showSign=(h,a)=>{
 const openCard=(n,top,mine)=>{
   main.innerHTML=`<div class="card"><div class="row sp"><span class="un">${esc(M.competition||'ماتش')}</span><span class="pill">التوقع مفتوح</span></div>
   <div class="un" style="text-align:center;margin-top:8px">${fmtKick(M.kickoff)}</div>
-  <div class="score"><div class="team">${esc(M.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" id="h" value="${mine?mine.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" id="a" value="${mine?mine.away_goals:''}"><div class="team">${esc(M.away_team)}</div></div>
+  <div class="nm" style="text-align:center;margin-top:10px;font-size:16px">⚽ توقّع نتيجة الماتش</div>
+  <div class="un" style="text-align:center;font-size:12px">اكتب النتيجة اللي شايفها قبل ما الكورة تبدأ</div>
+  <div class="score"><div class="team">${esc(M.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="h" value="${mine?mine.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="a" value="${mine?mine.away_goals:''}"><div class="team">${esc(M.away_team)}</div></div>
   <div class="note mut">${n?`🔥 ${n} وقّعوا لحد دلوقتي${top&&top.c>1?` · أكتر توقع ${top.h}-${top.a}`:''}`:'لسه محدش وقّع، كن أول واحد'}</div>
   <div class="err" id="se" style="text-align:center"></div>
   <button class="big" id="sv">${mine?'عدّل توقعي':'احفظ توقعي'}</button>
-  <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان</div>
+  <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان<br>مش محتاج إيميل ولا رقم: اسم مستخدم وكلمة سر بس</div>
   <div id="sign"></div></div>`;
   track('q_view');
   document.getElementById('sv').onclick=async()=>{
