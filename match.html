@@ -56,8 +56,45 @@ const userKey=s=>{const t=String(s||'').trim();if(/^[a-z0-9_]{2,30}$/.test(t))re
 const fmtKick=t=>{const d=new Date(t);if(isNaN(d))return '';return d.toLocaleString('ar-EG',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'})};
 const main=document.getElementById('main');
 let ME=null,M=null;
-const done=(h,a)=>{
-  track('q_done');
+async function counts(){
+  let n=0,a=0;
+  try{const r=await sb.rpc('public_board');if(!r.error&&r.data){const m=(r.data.matches||[]).find(x=>x.id===MID);if(m&&m.n)n=m.n}}catch(e){}
+  try{const r=await sb.from('anon_predictions').select('id',{count:'exact',head:true}).eq('match_id',MID).is('claimed_by',null);if(!r.error)a=r.count||0}catch(e){}
+  return {n:n,a:a,total:n+a};
+}
+const saveAuth=async(uid,h,a)=>{
+  const {error}=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:h,away_goals:a});
+  if(!error)track('predict');
+  return !error;
+};
+const saveAnon=async(h,a)=>{
+  const row={match_id:MID,vid:VID,home_goals:h,away_goals:a};
+  let r=await sb.from('anon_predictions').insert(row);
+  if(r.error&&/duplicate|conflict|23505/i.test((r.error.message||'')+(r.error.code||'')))r=await sb.from('anon_predictions').update({home_goals:h,away_goals:a}).eq('match_id',MID).eq('vid',VID);
+  if(!r.error)track('predict');
+  return !r.error;
+};
+const claim=async(uid)=>{
+  try{
+    const r=await sb.from('anon_predictions').select('id,home_goals,away_goals').eq('match_id',MID).eq('vid',VID).is('claimed_by',null).maybeSingle();
+    if(r.error||!r.data)return false;
+    const ins=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:r.data.home_goals,away_goals:r.data.away_goals});
+    if(ins.error)return false;
+    await sb.from('anon_predictions').update({claimed_by:uid}).eq('id',r.data.id);
+    return true;
+  }catch(e){return false}
+};
+const doneAnon=(h,a)=>{
+  main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
+  <div class="mut" style="font-size:13px;margin-top:8px">توقعك محفوظ على الموبايل ده وهيتحسب مع نتيجة الماتش. التوقع بيتقفل أول ما الماتش يبدأ.</div>
+  <button class="big" id="bUp">سجّل عشان تحتفظ بتوقعك وتشوف ترتيبك</button>
+  <div class="note"><a class="l" id="bIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div>
+  <button class="big s" id="bApp">كمّل من غير حساب</button></div>`;
+  document.getElementById('bUp').onclick=()=>showSign(h,a);
+  document.getElementById('bIn').onclick=()=>showLogin(h,a);
+  document.getElementById('bApp').onclick=()=>{location.href='./'};
+};
+const doneAuth=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">التوقع بيتقفل أول ما الماتش يبدأ. بعد الماتش هتشوف نقطك ومكانك في الترتيب.</div>
   <button class="big" id="bRank">🏆 شوف ترتيب المشجعين</button>
@@ -65,36 +102,29 @@ const done=(h,a)=>{
   document.getElementById('bRank').onclick=()=>{location.href='./?v=rank'};
   document.getElementById('bApp').onclick=()=>{location.href='./'};
 };
-const save=async(uid,h,a)=>{
-  const {error}=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:h,away_goals:a});
-  if(error){return false}
-  track('predict');done(h,a);return true;
-};
 const showSign=(h,a)=>{
   track('q_signup_view');
   document.getElementById('sign').innerHTML=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
-  <div class="nm">خطوة أخيرة: اسم مستخدم وكلمة سر</div>
-  <div class="un" style="margin-bottom:4px">من غير إيميل ولا رقم، وبكده تقدر تعدّل توقعك وتشوف ترتيبك.</div>
+  <div class="nm">احتفظ بتوقعك باسمك</div>
+  <div class="un" style="margin-bottom:4px">اسم مستخدم وكلمة سر، من غير إيميل ولا رقم.</div>
   <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
   <input class="txt" id="p" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="new-password" dir="ltr">
   <div class="err" id="e"></div>
-  <button class="big" id="go">سجّل واحفظ توقعي</button>
-  <div class="note"><a class="l" id="toIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div></div>`;
+  <button class="big" id="go">سجّل واحتفظ بتوقعك</button></div>`;
   document.getElementById('go').onclick=async()=>{
     const b=document.getElementById('go'),er=document.getElementById('e');
     const rawU=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
     if(!validUser(rawU)){er.textContent='اسم المستخدم: ٢ إلى ٣٠ حرف، عربي أو إنجليزي أو أرقام أو _';return}
     if(p.length<6){er.textContent='كلمة السر قصيرة';return}
     er.textContent='...';b.disabled=true;
-    const email=userKey(rawU)+'@users.lamma.app';
-    const r=await sb.auth.signUp({email,password:p,options:{data:{username:rawU,display_name:rawU}}});
+    const r=await sb.auth.signUp({email:userKey(rawU)+'@users.lamma.app',password:p,options:{data:{username:rawU,display_name:rawU}}});
     if(r.error){b.disabled=false;er.textContent=/already|registered/i.test(r.error.message)?'اسم المستخدم مأخوذ، جرّب اسم تاني':'حصل خطأ، جرّب تاني';return}
     if(!r.data.session){b.disabled=false;er.textContent='حصلت مشكلة، جرّب تفتح التطبيق وتسجّل منه';return}
     track('signup');
-    const ok=await save(r.data.session.user.id,h,a);
-    if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني'}
+    const ok=await claim(r.data.session.user.id)||await saveAuth(r.data.session.user.id,h,a);
+    if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني';return}
+    doneAuth(h,a);
   };
-  document.getElementById('toIn').onclick=()=>showLogin(h,a);
 };
 const showLogin=(h,a)=>{
   track('q_login_view');
@@ -103,7 +133,7 @@ const showLogin=(h,a)=>{
   <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
   <input class="txt" id="p" type="password" placeholder="كلمة السر" autocomplete="current-password" dir="ltr">
   <div class="err" id="e"></div>
-  <button class="big" id="go">دخول واحفظ توقعي</button>
+  <button class="big" id="go">دخول واحتفظ بتوقعك</button>
   <div class="note"><a class="l" id="toUp" style="font-weight:400;font-size:13px">مفيش حساب؟ سجّل جديد</a></div></div>`;
   document.getElementById('toUp').onclick=()=>showSign(h,a);
   document.getElementById('go').onclick=async()=>{
@@ -115,20 +145,21 @@ const showLogin=(h,a)=>{
     const r=await sb.auth.signInWithPassword({email:userKey(rawU)+'@users.lamma.app',password:p});
     if(r.error){b.disabled=false;er.textContent='الاسم أو كلمة السر غلط';return}
     track('login');
-    const ok=await save(r.data.session.user.id,h,a);
-    if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني'}
+    const ok=await claim(r.data.session.user.id)||await saveAuth(r.data.session.user.id,h,a);
+    if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني';return}
+    doneAuth(h,a);
   };
 };
-const openCard=(n,top,mine)=>{
+const openCard=(n,mine)=>{
   main.innerHTML=`<div class="card"><div class="row sp"><span class="un">${esc(M.competition||'ماتش')}</span><span class="pill">التوقع مفتوح</span></div>
   <div class="un" style="text-align:center;margin-top:8px">${fmtKick(M.kickoff)}</div>
   <div class="nm" style="text-align:center;margin-top:10px;font-size:16px">⚽ توقّع نتيجة الماتش</div>
   <div class="un" style="text-align:center;font-size:12px">اكتب النتيجة اللي شايفها قبل ما الكورة تبدأ</div>
   <div class="score"><div class="team">${esc(M.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="h" value="${mine?mine.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="a" value="${mine?mine.away_goals:''}"><div class="team">${esc(M.away_team)}</div></div>
-  <div class="note mut">${n?`🔥 ${n} وقّعوا لحد دلوقتي${top&&top.c>1?` · أكتر توقع ${top.h}-${top.a}`:''}`:'لسه محدش وقّع، كن أول واحد'}</div>
+  <div class="note mut">${n?`🔥 ${n} وقّعوا لحد دلوقتي`:'لسه محدش وقّع، كن أول واحد'}</div>
   <div class="err" id="se" style="text-align:center"></div>
   <button class="big" id="sv">${mine?'عدّل توقعي':'احفظ توقعي'}</button>
-  <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان<br>مش محتاج إيميل ولا رقم: اسم مستخدم وكلمة سر بس</div>
+  <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان<br>مش محتاج حساب عشان توقّع</div>
   <div id="sign"></div></div>`;
   track('q_view');
   document.getElementById('sv').onclick=async()=>{
@@ -136,8 +167,11 @@ const openCard=(n,top,mine)=>{
     se.textContent='';
     if(h===''||a===''){se.textContent='اكتب النتيجتين';return}
     if(+h>20||+a>20){se.textContent='رقم كبير أوي';return}
-    if(ME){const ok=await save(ME,h,a);if(!ok)se.textContent='التوقع اتقفل أو حصل خطأ، جرّب تاني';return}
-    showSign(+h,+a);
+    const b=document.getElementById('sv');b.disabled=true;
+    const ok=ME?await saveAuth(ME,+h,+a):await saveAnon(+h,+a);
+    b.disabled=false;
+    if(!ok){se.textContent='التوقع اتقفل أو حصل خطأ، جرّب تاني';return}
+    if(ME)doneAuth(+h,+a);else doneAnon(+h,+a);
   };
 };
 (async()=>{
@@ -146,19 +180,20 @@ const openCard=(n,top,mine)=>{
   let m=null;try{const r=await sb.from('matches').select('*').eq('id',MID).maybeSingle();if(!r.error)m=r.data}catch(e){}
   if(!m){main.innerHTML='<div class="card" style="text-align:center"><div class="nm">الماتش مش موجود</div><div class="un" style="margin-top:6px">يمكن اللينك قديم أو الماتش اتشال.</div><button class="big" onclick="location.href=\'./\'">⚽ شوف الماتشات</button></div>';return}
   M=m;
-  let pv=null;try{const r=await sb.rpc('public_board');if(!r.error&&r.data)pv=(r.data.matches||[]).find(x=>x.id===MID)||null}catch(e){}
+  if(ME)await claim(ME);
   let mine=null;if(ME){try{const r=await sb.from('predictions').select('*').eq('match_id',MID).eq('user_id',ME).maybeSingle();if(!r.error)mine=r.data}catch(e){}}
   const now=Date.now(),open=m.status!=='finished'&&new Date(m.kickoff)>now;
+  const c=await counts();
   if(!open){
     const fin=m.status==='finished'&&m.home_score!=null&&m.away_score!=null;
     main.innerHTML=`<div class="card" style="text-align:center"><div class="row sp"><span class="un">${esc(m.competition||'ماتش')}</span><span class="pill off">التوقعات اتقفلت</span></div>
     <div class="un" style="margin-top:8px">${fmtKick(m.kickoff)}</div>
     <div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px;color:var(--tx)">${fin?`${m.home_score} - ${m.away_score}`:'×'}</b><div class="team">${esc(m.away_team)}</div></div>
-    <div class="un">${mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع'}</div>
+    <div class="un">${mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع'}${c.total?` · ${c.total} توقّعوا`:''}</div>
     <button class="big" onclick="location.href='./'">⚽ الماتشات الجاية</button></div>`;
     return;
   }
-  openCard(pv&&pv.n?pv.n:0,pv?pv.top:null,mine);
+  openCard(c.total,mine);
 })();
 </script>
 </body></html>
