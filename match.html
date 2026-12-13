@@ -78,7 +78,8 @@ const showSign=(h,a)=>{
   <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
   <input class="txt" id="p" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="new-password" dir="ltr">
   <div class="err" id="e"></div>
-  <button class="big" id="go">سجّل واحفظ توقعي</button></div>`;
+  <button class="big" id="go">سجّل واحفظ توقعي</button>
+  <div class="note"><a class="l" id="toIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div></div>`;
   document.getElementById('go').onclick=async()=>{
     const b=document.getElementById('go'),er=document.getElementById('e');
     const rawU=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
@@ -90,6 +91,30 @@ const showSign=(h,a)=>{
     if(r.error){b.disabled=false;er.textContent=/already|registered/i.test(r.error.message)?'اسم المستخدم مأخوذ، جرّب اسم تاني':'حصل خطأ، جرّب تاني';return}
     if(!r.data.session){b.disabled=false;er.textContent='حصلت مشكلة، جرّب تفتح التطبيق وتسجّل منه';return}
     track('signup');
+    const ok=await save(r.data.session.user.id,h,a);
+    if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني'}
+  };
+  document.getElementById('toIn').onclick=()=>showLogin(h,a);
+};
+const showLogin=(h,a)=>{
+  track('q_login_view');
+  document.getElementById('sign').innerHTML=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
+  <div class="nm">دخول بحسابك في بيتو</div>
+  <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
+  <input class="txt" id="p" type="password" placeholder="كلمة السر" autocomplete="current-password" dir="ltr">
+  <div class="err" id="e"></div>
+  <button class="big" id="go">دخول واحفظ توقعي</button>
+  <div class="note"><a class="l" id="toUp" style="font-weight:400;font-size:13px">مفيش حساب؟ سجّل جديد</a></div></div>`;
+  document.getElementById('toUp').onclick=()=>showSign(h,a);
+  document.getElementById('go').onclick=async()=>{
+    const b=document.getElementById('go'),er=document.getElementById('e');
+    const rawU=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
+    if(!validUser(rawU)){er.textContent='اكتب اسم المستخدم';return}
+    if(p.length<6){er.textContent='كلمة السر قصيرة';return}
+    er.textContent='...';b.disabled=true;
+    const r=await sb.auth.signInWithPassword({email:userKey(rawU)+'@users.lamma.app',password:p});
+    if(r.error){b.disabled=false;er.textContent='الاسم أو كلمة السر غلط';return}
+    track('login');
     const ok=await save(r.data.session.user.id,h,a);
     if(!ok){b.disabled=false;er.textContent='التوقع محصلش حفظه، جرّب تاني'}
   };
