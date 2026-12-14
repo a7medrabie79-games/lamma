@@ -84,22 +84,35 @@ const claim=async(uid)=>{
     return true;
   }catch(e){return false}
 };
+const shareMatch=async()=>{
+  const url=location.origin+location.pathname+'?m='+MID+'&src=share';
+  const text=M.home_team+' × '+M.away_team+': توقّع النتيجة على بيتو';
+  const msg=t=>{const el=document.getElementById('shm');if(el)el.textContent=t};
+  try{
+    if(navigator.share){await navigator.share({title:'بيتو',text:text,url:url});return}
+    await navigator.clipboard.writeText(url);msg('اتنسخ اللينك، ابعته لأصحابك');
+  }catch(e){try{await navigator.clipboard.writeText(url);msg('اتنسخ اللينك، ابعته لأصحابك')}catch(x){msg(url)}}
+};
 const doneAnon=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">توقعك محفوظ على الموبايل ده وهيتحسب مع نتيجة الماتش. التوقع بيتقفل أول ما الماتش يبدأ.</div>
+  <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bUp">سجّل عشان تحتفظ بتوقعك وتشوف ترتيبك</button>
   <div class="note"><a class="l" id="bIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div>
   <button class="big s" id="bApp">كمّل من غير حساب</button><div id="sign"></div></div>`;
   document.getElementById('bUp').onclick=()=>showSign(h,a);
   document.getElementById('bIn').onclick=()=>showLogin(h,a);
+  document.getElementById('bSh').onclick=shareMatch;
   document.getElementById('bApp').onclick=()=>{location.href='./'};
 };
 const doneAuth=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">التوقع بيتقفل أول ما الماتش يبدأ. بعد الماتش هتشوف نقطك ومكانك في الترتيب.</div>
+  <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bRank">🏆 شوف ترتيب المشجعين</button>
   <button class="big s" id="bApp">افتح بيتو</button></div>`;
   document.getElementById('bRank').onclick=()=>{location.href='./?v=rank'};
+  document.getElementById('bSh').onclick=shareMatch;
   document.getElementById('bApp').onclick=()=>{location.href='./'};
 };
 const showSign=(h,a)=>{
@@ -185,11 +198,16 @@ const openCard=(n,mine)=>{
   const now=Date.now(),open=m.status!=='finished'&&new Date(m.kickoff)>now;
   const c=await counts();
   if(!open){
+    if(!ME){try{const r=await sb.from('anon_predictions').select('home_goals,away_goals').eq('match_id',MID).eq('vid',VID).maybeSingle();if(!r.error&&r.data)mine=r.data}catch(e){}}
     const fin=m.status==='finished'&&m.home_score!=null&&m.away_score!=null;
+    const pts=mine&&fin?(mine.home_goals===m.home_score&&mine.away_goals===m.away_score?3:(Math.sign(mine.home_goals-mine.away_goals)===Math.sign(m.home_score-m.away_score)?1:0)):null;
+    const line=mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع';
+    const ptsHtml=pts==null?'':`<div class="note" style="margin-top:8px;font-size:15px"><b style="font-size:22px;color:var(--blue)">${pts}</b> نقطة${pts===3?' · جبت النتيجة بالظبط 🎯':(pts===1?' · جبت الفايز أو التعادل صح':' · المرة الجاية')}</div>`;
+    const waitHtml=mine&&!fin?'<div class="note mut" style="font-size:12px;margin-top:6px">النتيجة لسه ما نزلتش، نقطك هتظهر هنا أول ما الماتش يخلص</div>':'';
     main.innerHTML=`<div class="card" style="text-align:center"><div class="row sp"><span class="un">${esc(m.competition||'ماتش')}</span><span class="pill off">التوقعات اتقفلت</span></div>
     <div class="un" style="margin-top:8px">${fmtKick(m.kickoff)}</div>
     <div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px;color:var(--tx)">${fin?`${m.home_score} - ${m.away_score}`:'×'}</b><div class="team">${esc(m.away_team)}</div></div>
-    <div class="un">${mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع'}${c.total?` · ${c.total} توقّعوا`:''}</div>
+    <div class="un">${line}${c.total?` · ${c.total} توقّعوا`:''}</div>${ptsHtml}${waitHtml}
     <button class="big" onclick="location.href='./'">⚽ الماتشات الجاية</button></div>`;
     return;
   }
