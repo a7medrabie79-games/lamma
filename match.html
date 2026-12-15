@@ -97,7 +97,7 @@ const doneAnon=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">توقعك محفوظ على الموبايل ده وهيتحسب مع نتيجة الماتش. التوقع بيتقفل أول ما الماتش يبدأ.</div>
   <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
-  <button class="big" id="bUp">سجّل عشان تحتفظ بتوقعك وتشوف ترتيبك</button>
+  <button class="big" id="bUp">سجّل عشان تتوقع الماتشات الجاية وتشوف ترتيبك</button>
   <div class="note"><a class="l" id="bIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div>
   <button class="big s" id="bApp">كمّل من غير حساب</button><div id="sign"></div></div>`;
   document.getElementById('bUp').onclick=()=>showSign(h,a);
@@ -118,12 +118,12 @@ const doneAuth=(h,a)=>{
 const showSign=(h,a)=>{
   track('q_signup_view');
   document.getElementById('sign').innerHTML=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
-  <div class="nm">احتفظ بتوقعك باسمك</div>
+  <div class="nm">حساب جديد على بيتو</div>
   <div class="un" style="margin-bottom:4px">اسم مستخدم وكلمة سر، من غير إيميل ولا رقم.</div>
   <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
   <input class="txt" id="p" type="password" placeholder="كلمة السر (٦ حروف على الأقل)" autocomplete="new-password" dir="ltr">
   <div class="err" id="e"></div>
-  <button class="big" id="go">سجّل واحتفظ بتوقعك</button></div>`;
+  <button class="big" id="go">سجّل</button></div>`;
   document.getElementById('go').onclick=async()=>{
     const b=document.getElementById('go'),er=document.getElementById('e');
     const rawU=document.getElementById('u').value.trim(),p=document.getElementById('p').value;
@@ -146,7 +146,7 @@ const showLogin=(h,a)=>{
   <input class="txt" id="u" maxlength="30" placeholder="اسم المستخدم" autocapitalize="none" autocomplete="username" dir="auto">
   <input class="txt" id="p" type="password" placeholder="كلمة السر" autocomplete="current-password" dir="ltr">
   <div class="err" id="e"></div>
-  <button class="big" id="go">دخول واحتفظ بتوقعك</button>
+  <button class="big" id="go">دخول</button>
   <div class="note"><a class="l" id="toUp" style="font-weight:400;font-size:13px">مفيش حساب؟ سجّل جديد</a></div></div>`;
   document.getElementById('toUp').onclick=()=>showSign(h,a);
   document.getElementById('go').onclick=async()=>{
