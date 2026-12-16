@@ -64,15 +64,21 @@ async function counts(){
 }
 const saveAuth=async(uid,h,a)=>{
   const {error}=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:h,away_goals:a});
-  if(!error)track('predict');
-  return !error;
+  if(error)return false;
+  const chk=await sb.from('predictions').select('home_goals,away_goals').eq('match_id',MID).eq('user_id',uid).maybeSingle();
+  if(chk.error||!chk.data||chk.data.home_goals!==h||chk.data.away_goals!==a)return false;
+  track('predict');
+  return true;
 };
 const saveAnon=async(h,a)=>{
   const row={match_id:MID,vid:VID,home_goals:h,away_goals:a};
   let r=await sb.from('anon_predictions').insert(row);
   if(r.error&&/duplicate|conflict|23505/i.test((r.error.message||'')+(r.error.code||'')))r=await sb.from('anon_predictions').update({home_goals:h,away_goals:a}).eq('match_id',MID).eq('vid',VID);
-  if(!r.error)track('predict');
-  return !r.error;
+  if(r.error)return false;
+  const chk=await sb.from('anon_predictions').select('home_goals,away_goals').eq('match_id',MID).eq('vid',VID).maybeSingle();
+  if(chk.error||!chk.data||chk.data.home_goals!==h||chk.data.away_goals!==a)return false;
+  track('predict');
+  return true;
 };
 const claim=async(uid)=>{
   try{
@@ -183,7 +189,7 @@ const openCard=(n,mine)=>{
     const b=document.getElementById('sv');b.disabled=true;
     const ok=ME?await saveAuth(ME,+h,+a):await saveAnon(+h,+a);
     b.disabled=false;
-    if(!ok){se.textContent='التوقع اتقفل أو حصل خطأ، جرّب تاني';return}
+    if(!ok){se.textContent='التوقع محصلش حفظه. جرّب تاني، ولو فضل كده ابعتلنا رسالة';return}
     if(ME)doneAuth(+h,+a);else doneAnon(+h,+a);
   };
 };
