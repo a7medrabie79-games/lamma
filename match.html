@@ -231,6 +231,7 @@ const openCard=(n,mine)=>{
     try{window.__lc.ready=true}catch(e){}
     if(!ME){try{const r=await sb.from('anon_predictions').select('home_goals,away_goals').eq('match_id',MID).eq('vid',VID).maybeSingle();if(!r.error&&r.data)mine=r.data}catch(e){}}
     let nx=null;try{const nr=await sb.from('matches').select('id,home_team,away_team,kickoff').eq('competition',m.competition).gt('kickoff',new Date().toISOString()).neq('status','finished').order('kickoff',{ascending:true}).limit(1).maybeSingle();if(!nr.error)nx=nr.data}catch(e){}
+    if(!nx){try{const zr=await sb.from('matches').select('id,home_team,away_team,kickoff').or('home_team.eq.الزمالك,away_team.eq.الزمالك').gt('kickoff',new Date().toISOString()).neq('status','finished').order('kickoff',{ascending:true}).limit(1).maybeSingle();if(!zr.error)nx=zr.data}catch(e){}}
     const fin=m.status==='finished'&&m.home_score!=null&&m.away_score!=null;
     const pts=mine&&fin?(mine.home_goals===m.home_score&&mine.away_goals===m.away_score?3:(Math.sign(mine.home_goals-mine.away_goals)===Math.sign(m.home_score-m.away_score)?1:0)):null;
     const line=mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع';
@@ -240,7 +241,7 @@ const openCard=(n,mine)=>{
     <div class="un" style="margin-top:8px">${fmtKick(m.kickoff)}</div>
     <div class="score"><div class="team">${esc(m.home_team)}</div><b style="font-size:26px;color:var(--tx)">${fin?`${m.home_score} - ${m.away_score}`:'×'}</b><div class="team">${esc(m.away_team)}</div></div>
     <div class="un">${line}${c.total?` · ${c.total} توقّعوا`:''}</div>${ptsHtml}${waitHtml}
-    ${nx?`<button class="big" onclick="location.href='./match.html?m=${nx.id}&src=${encodeURIComponent(SRC)}'">⚽ التوقع الجاي: ${esc(nx.home_team)} - ${esc(nx.away_team)}</button><div class="note mut" style="margin-top:8px;font-size:12px">${fmtKick(nx.kickoff)} · <a href="./">كل الماتشات</a></div>`:`<button class="big" onclick="location.href='./'">⚽ الماتشات الجاية</button>`}</div>`;
+    ${nx?`<button class="big" onclick="location.href='./match.html?m=${nx.id}&src=${encodeURIComponent(SRC)}'">⚽ التوقع الجاي: ${esc(nx.home_team)} - ${esc(nx.away_team)}</button><div class="note mut" style="margin-top:8px;font-size:12px">${fmtKick(nx.kickoff)}</div><div style="margin-top:4px;font-size:12px"><a href="./">كل الماتشات</a></div>`:`<button class="big" onclick="location.href='./'">⚽ الماتشات الجاية</button>`}</div>`;
     return;
   }
   openCard(c.total,mine);
