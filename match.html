@@ -195,7 +195,9 @@ const openCard=(n,mine)=>{
   main.innerHTML=`<div class="card"><div class="row sp"><span class="un">${esc(M.competition||'ماتش')}</span><span class="pill">التوقع مفتوح</span></div>
   <div class="un" style="text-align:center;margin-top:8px">${fmtKick(M.kickoff)}</div>
   <div class="nm" style="text-align:center;margin-top:10px;font-size:16px">⚽ توقّع نتيجة الماتش</div>
-  <div class="un" style="text-align:center;font-size:12px">اكتب النتيجة اللي شايفها قبل ما الكورة تبدأ</div>
+  <div class="un" style="text-align:center;font-size:12px">دوس على النتيجة اللي شايفها، قبل ما الكورة تبدأ</div>
+  <div id="chips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px">${[[1,0],[2,1],[2,0],[3,1],[1,1],[0,0],[0,1],[1,2]].map(([x,y])=>`<button type="button" data-h="${x}" data-a="${y}" style="font:inherit;font-size:15px;font-weight:700;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--tx);min-width:62px">${x} - ${y}</button>`).join('')}</div>
+  <div class="note" id="pick" style="text-align:center;font-size:13px;min-height:18px"></div>
   <div class="score"><div class="team">${esc(M.home_team)}</div><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="h" value="${mine?mine.home_goals:''}"><b>-</b><input type="number" min="0" max="20" inputmode="numeric" placeholder="0" id="a" value="${mine?mine.away_goals:''}"><div class="team">${esc(M.away_team)}</div></div>
   <div class="note mut">${n?`🔥 ${n} وقّعوا لحد دلوقتي`:'لسه محدش وقّع، كن أول واحد'}</div>
   <div class="err" id="se" style="text-align:center"></div>
@@ -205,6 +207,13 @@ const openCard=(n,mine)=>{
   track('q_view');
   let started=false;const st=()=>{if(started)return;started=true;track('q_start')};
   ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',st,{once:true})});
+  const chipEls=[...document.querySelectorAll('#chips button')];
+  const pickEl=document.getElementById('pick');
+  const clearSel=()=>{chipEls.forEach(c=>{c.style.borderColor='var(--line)';c.style.background='#fff';c.style.color='var(--tx)'})};
+  const setSel=(h,a)=>{chipEls.forEach(c=>{const on=+c.dataset.h===h&&+c.dataset.a===a;c.style.borderColor=on?'var(--blue)':'var(--line)';c.style.background=on?'#eaf2ff':'#fff';c.style.color=on?'var(--blue)':'var(--tx)'});if(pickEl)pickEl.textContent='توقعك: '+M.home_team+' '+h+' - '+a+' '+M.away_team;};
+  chipEls.forEach(c=>{c.onclick=()=>{st();document.getElementById('h').value=c.dataset.h;document.getElementById('a').value=c.dataset.a;setSel(+c.dataset.h,+c.dataset.a);const se=document.getElementById('se');if(se)se.textContent='';}});
+  ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{clearSel();if(pickEl)pickEl.textContent='';})});
+  if(mine)setSel(+mine.home_goals,+mine.away_goals);
   document.getElementById('sv').onclick=async()=>{
     const h=document.getElementById('h').value,a=document.getElementById('a').value,se=document.getElementById('se');
     se.textContent='';track('q_tap');
