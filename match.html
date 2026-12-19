@@ -136,7 +136,7 @@ const doneAuth=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">التوقع بيتقفل أول ما الماتش يبدأ. بعد الماتش هتشوف نقطك ومكانك في الترتيب.</div>
   <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
-  <button class="big" id="bRank">🏆 شوف ترتيب المشجعين</button>
+  <button class="big" id="bRank">شوف ترتيب المشجعين</button>
   <button class="big s" id="bApp">افتح بيتو</button></div>`;
   document.getElementById('bRank').onclick=()=>{location.href='./?v=rank'};
   document.getElementById('bSh').onclick=shareMatch;
@@ -244,7 +244,7 @@ const openCard=(n,mine)=>{
     const fin=m.status==='finished'&&m.home_score!=null&&m.away_score!=null;
     const pts=mine&&fin?(mine.home_goals===m.home_score&&mine.away_goals===m.away_score?3:(Math.sign(mine.home_goals-mine.away_goals)===Math.sign(m.home_score-m.away_score)?1:0)):null;
     const line=mine?`توقعك كان ${mine.home_goals}-${mine.away_goals}`:'التوقعات قفلت قبل ما توقّع';
-    const ptsHtml=pts==null?'':`<div class="note" style="margin-top:8px;font-size:15px"><b style="font-size:22px;color:var(--blue)">${pts}</b> نقطة${pts===3?' · جبت النتيجة بالظبط 🎯':(pts===1?' · جبت الفايز أو التعادل صح':' · المرة الجاية')}</div>`;
+    const ptsHtml=pts==null?'':`<div class="note" style="margin-top:8px;font-size:15px"><b style="font-size:22px;color:var(--blue)">${pts}</b> نقطة${pts===3?' · جبت النتيجة بالظبط':(pts===1?' · جبت الفايز أو التعادل صح':' · المرة الجاية')}</div>`;
     const waitHtml=mine&&!fin?'<div class="note mut" style="font-size:12px;margin-top:6px">النتيجة لسه ما نزلتش، نقطك هتظهر هنا أول ما الماتش يخلص</div>':'';
     main.innerHTML=`<div class="card" style="text-align:center"><div class="row sp"><span class="un">${esc(m.competition||'ماتش')}</span><span class="pill off">التوقعات اتقفلت</span></div>
     <div class="un" style="margin-top:8px">${fmtKick(m.kickoff)}</div>
