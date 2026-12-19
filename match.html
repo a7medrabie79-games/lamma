@@ -40,6 +40,27 @@ h2{font-size:17px;margin:6px 0 0;text-align:center}
 <div id="main"><div class="card mut" style="text-align:center">...</div></div>
 <div class="foot">بيتو · توقعات الماتشات · <a class="l" href="privacy.html" style="font-weight:400">الخصوصية</a></div>
 </div>
+<script>
+(function(){
+  var U="https://ypcmihjjekwfcmxjtavj.supabase.co",K="sb_publishable_kJVIioq4wFxnNny4gPtYdA_GuxORUmT";
+  function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var q=new URLSearchParams(location.search);
+  var m=/^\d{1,9}$/.test(q.get('m')||'')?+q.get('m'):null;
+  var s=q.get('src'); if(s&&/^[\w-]{1,30}$/.test(s)) set('lc_src',s);
+  var src=ls('lc_src')||'web';
+  var vid=ls('lc_vid'); if(!vid){vid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'').slice(0,32); set('lc_vid',vid)}
+  window.__lc={vid:vid,src:src,mid:m,ready:false,beacon:function(ev){
+    try{fetch(U+"/rest/v1/app_events",{method:"POST",headers:{"apikey":K,"Authorization":"Bearer "+K,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify([{vid:vid,ev:ev,src:src,match_id:m}]),keepalive:true}).catch(function(){})}catch(e){}
+  }};
+  setTimeout(function(){
+    if(window.__lc.ready)return;
+    window.__lc.beacon("q_timeout");
+    var el=document.getElementById("main");
+    if(el)el.innerHTML='<div class="card" style="text-align:center"><div class="nm">الشبكة واقفة</div><div class="un" style="margin-top:6px">الصفحة مش قادرة تحمّل. جرّب تاني.</div><button class="big" style="margin-top:12px" onclick="location.reload()">جرّب تاني</button></div>';
+  },9000);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://ypcmihjjekwfcmxjtavj.supabase.co",SUPABASE_KEY="sb_publishable_kJVIioq4wFxnNny4gPtYdA_GuxORUmT";
@@ -48,7 +69,7 @@ const Q=new URLSearchParams(location.search);
 const MID=/^\d{1,9}$/.test(Q.get('m')||'')?+Q.get('m'):0;
 const SRC=(()=>{try{const s=Q.get('src');if(s&&/^[\w-]{1,30}$/.test(s))localStorage.setItem('lc_src',s);return localStorage.getItem('lc_src')||'web'}catch(e){return 'web'}})();
 const VID=(()=>{try{let v=localStorage.getItem('lc_vid');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'').slice(0,32);localStorage.setItem('lc_vid',v)}return v}catch(e){return 'x'+Math.random().toString(36).slice(2,12)}})();
-const track=ev=>{try{sb.from('app_events').insert({vid:VID,ev,src:SRC}).then(()=>{},()=>{})}catch(e){}};
+const track=ev=>{try{sb.from('app_events').insert({vid:VID,ev,src:SRC,match_id:MID||null}).then(()=>{},()=>{})}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normUser=s=>String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,'_').trim().toLowerCase();
 const validUser=s=>/^[\u0621-\u064Aa-z0-9_]{2,30}$/.test(String(s||'').trim());
@@ -170,6 +191,7 @@ const showLogin=(h,a)=>{
   };
 };
 const openCard=(n,mine)=>{
+  try{window.__lc.ready=true}catch(e){}
   main.innerHTML=`<div class="card"><div class="row sp"><span class="un">${esc(M.competition||'ماتش')}</span><span class="pill">التوقع مفتوح</span></div>
   <div class="un" style="text-align:center;margin-top:8px">${fmtKick(M.kickoff)}</div>
   <div class="nm" style="text-align:center;margin-top:10px;font-size:16px">⚽ توقّع نتيجة الماتش</div>
@@ -181,15 +203,17 @@ const openCard=(n,mine)=>{
   <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان<br>مش محتاج حساب عشان توقّع</div>
   <div id="sign"></div></div>`;
   track('q_view');
+  let started=false;const st=()=>{if(started)return;started=true;track('q_start')};
+  ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',st,{once:true})});
   document.getElementById('sv').onclick=async()=>{
     const h=document.getElementById('h').value,a=document.getElementById('a').value,se=document.getElementById('se');
-    se.textContent='';
-    if(h===''||a===''){se.textContent='اكتب النتيجتين';return}
-    if(+h>20||+a>20){se.textContent='رقم كبير أوي';return}
+    se.textContent='';track('q_tap');
+    if(h===''||a===''){se.textContent='اكتب النتيجتين';track('q_err');return}
+    if(+h>20||+a>20){se.textContent='رقم كبير أوي';track('q_err');return}
     const b=document.getElementById('sv');b.disabled=true;
     const ok=ME?await saveAuth(ME,+h,+a):await saveAnon(+h,+a);
     b.disabled=false;
-    if(!ok){se.textContent='التوقع محصلش حفظه. جرّب تاني، ولو فضل كده ابعتلنا رسالة';return}
+    if(!ok){se.textContent='التوقع محصلش حفظه. جرّب تاني، ولو فضل كده ابعتلنا رسالة';track('q_err');return}
     if(ME)doneAuth(+h,+a);else doneAnon(+h,+a);
   };
 };
@@ -204,6 +228,7 @@ const openCard=(n,mine)=>{
   const now=Date.now(),open=m.status!=='finished'&&new Date(m.kickoff)>now;
   const c=await counts();
   if(!open){
+    try{window.__lc.ready=true}catch(e){}
     if(!ME){try{const r=await sb.from('anon_predictions').select('home_goals,away_goals').eq('match_id',MID).eq('vid',VID).maybeSingle();if(!r.error&&r.data)mine=r.data}catch(e){}}
     const fin=m.status==='finished'&&m.home_score!=null&&m.away_score!=null;
     const pts=mine&&fin?(mine.home_goals===m.home_score&&mine.away_goals===m.away_score?3:(Math.sign(mine.home_goals-mine.away_goals)===Math.sign(m.home_score-m.away_score)?1:0)):null;
