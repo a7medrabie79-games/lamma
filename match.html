@@ -83,7 +83,7 @@ async function counts(){
   try{const r=await sb.from('anon_predictions').select('id',{count:'exact',head:true}).eq('match_id',MID).is('claimed_by',null);if(!r.error)a=r.count||0}catch(e){}
   return {n:n,a:a,total:n+a};
 }
-const again=async(h,a)=>{try{const c=await counts();openCard(c.total,{home_goals:h,away_goals:a})}catch(e){openCard(null,{home_goals:h,away_goals:a})}};
+const again=async(h,a)=>{try{const c=await counts();openCard(c.total,{home_goals:h,away_goals:a},true)}catch(e){openCard(null,{home_goals:h,away_goals:a},true)}};
 const saveAuth=async(uid,h,a)=>{
   const {error}=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:h,away_goals:a});
   if(error)return false;
@@ -195,7 +195,7 @@ const showLogin=(h,a)=>{
     doneAuth(h,a);
   };
 };
-const openCard=(n,mine)=>{
+const openCard=(n,mine,noView)=>{
   try{window.__lc.ready=true}catch(e){}
   main.innerHTML=`<div class="card"><div class="row sp"><span class="un">${esc(M.competition||'ماتش')}</span><span class="pill">التوقع مفتوح</span></div>
   <div class="un" style="text-align:center;margin-top:8px">${fmtKick(M.kickoff)}</div>
@@ -209,7 +209,7 @@ const openCard=(n,mine)=>{
   <button class="big" id="sv">${mine?'عدّل توقعي':'احفظ توقعي'}</button>
   <div class="note mut">النتيجة بالظبط = ٣ نقط · الفايز أو التعادل صح = نقطة<br>لعبة للتسلية بس: من غير فلوس ولا جوايز ولا رهان<br>مش محتاج حساب عشان توقّع</div>
   <div id="sign"></div></div>`;
-  track('q_view');
+  if(!noView)track('q_view');
   let started=false;const st=()=>{if(started)return;started=true;track('q_start')};
   ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',st,{once:true})});
   const chipEls=[...document.querySelectorAll('#chips button')];
