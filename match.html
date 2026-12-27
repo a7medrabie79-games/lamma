@@ -83,6 +83,7 @@ async function counts(){
   try{const r=await sb.from('anon_predictions').select('id',{count:'exact',head:true}).eq('match_id',MID).is('claimed_by',null);if(!r.error)a=r.count||0}catch(e){}
   return {n:n,a:a,total:n+a};
 }
+const again=async(h,a)=>{try{const c=await counts();openCard(c.total,{home_goals:h,away_goals:a})}catch(e){openCard(null,{home_goals:h,away_goals:a})}};
 const saveAuth=async(uid,h,a)=>{
   const {error}=await sb.from('predictions').upsert({match_id:MID,user_id:uid,home_goals:h,away_goals:a});
   if(error)return false;
@@ -126,21 +127,25 @@ const doneAnon=(h,a)=>{
   <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bUp">سجّل عشان تتوقع الماتشات الجاية وتشوف ترتيبك</button>
   <div class="note"><a class="l" id="bIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div>
+  <button class="big s" id="bCh">غيّر توقعي</button>
   <button class="big s" id="bApp">كمّل من غير حساب</button><div id="sign"></div></div>`;
   document.getElementById('bUp').onclick=()=>showSign(h,a);
   document.getElementById('bIn').onclick=()=>showLogin(h,a);
   document.getElementById('bSh').onclick=shareMatch;
   document.getElementById('bApp').onclick=()=>{location.href='./'};
+  document.getElementById('bCh').onclick=()=>{again(h,a)};
 };
 const doneAuth=(h,a)=>{
   main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">التوقع بيتقفل أول ما الماتش يبدأ. بعد الماتش هتشوف نقطك ومكانك في الترتيب.</div>
   <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bRank">شوف ترتيب المشجعين</button>
+  <button class="big s" id="bCh">غيّر توقعي</button>
   <button class="big s" id="bApp">افتح بيتو</button></div>`;
   document.getElementById('bRank').onclick=()=>{location.href='./?v=rank'};
   document.getElementById('bSh').onclick=shareMatch;
   document.getElementById('bApp').onclick=()=>{location.href='./'};
+  document.getElementById('bCh').onclick=()=>{again(h,a)};
 };
 const showSign=(h,a)=>{
   track('q_signup_view');
@@ -211,7 +216,7 @@ const openCard=(n,mine)=>{
   const pickEl=document.getElementById('pick');
   const clearSel=()=>{chipEls.forEach(c=>{c.style.borderColor='var(--line)';c.style.background='#fff';c.style.color='var(--tx)'})};
   const setSel=(h,a)=>{chipEls.forEach(c=>{const on=+c.dataset.h===h&&+c.dataset.a===a;c.style.borderColor=on?'var(--blue)':'var(--line)';c.style.background=on?'#eaf2ff':'#fff';c.style.color=on?'var(--blue)':'var(--tx)'});if(pickEl)pickEl.textContent='توقعك: '+M.home_team+' '+h+' · '+M.away_team+' '+a;};
-  chipEls.forEach(c=>{c.onclick=()=>{st();document.getElementById('h').value=c.dataset.h;document.getElementById('a').value=c.dataset.a;setSel(+c.dataset.h,+c.dataset.a);const se=document.getElementById('se');if(se)se.textContent='';}});
+  chipEls.forEach(c=>{c.onclick=async()=>{st();track('q_tap');const h=+c.dataset.h,a=+c.dataset.a;document.getElementById('h').value=h;document.getElementById('a').value=a;setSel(h,a);const se=document.getElementById('se');if(se)se.textContent='...';const ok=ME?await saveAuth(ME,h,a):await saveAnon(h,a);if(!ok){if(se)se.textContent='التوقع محصلش حفظه. جرّب تاني';track('q_err');return}if(ME)doneAuth(h,a);else doneAnon(h,a);};});
   ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{clearSel();if(pickEl)pickEl.textContent='';})});
   if(mine)setSel(+mine.home_goals,+mine.away_goals);
   document.getElementById('sv').onclick=async()=>{
