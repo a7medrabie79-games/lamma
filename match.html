@@ -221,10 +221,14 @@ const openCard=(n,mine,noView)=>{
   if(!noView)track('q_view');
   let started=false;const st=()=>{if(started)return;started=true;track('q_start')};
   ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',st,{once:true})});
+  ['h','a'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',()=>{setTimeout(keepInView,350)})});
   const chipEls=[...document.querySelectorAll('#chips button')];
   const pickEl=document.getElementById('pick');
   const customEl=document.getElementById('custom'),custEl=document.getElementById('cust');
-  const showCustom=()=>{customEl.style.display='block';custEl.style.display='none'};
+  const showCustom=()=>{customEl.style.display='block';custEl.style.display='none';try{document.querySelector('.wrap').style.paddingBottom='58vh'}catch(e){}};
+  const keepInView=()=>{const b=document.getElementById('sv'),el=document.getElementById('custom');if(!b||!el||el.style.display==='none')return;const vv=window.visualViewport;const vh=vv?vv.height:window.innerHeight;const r=b.getBoundingClientRect();if(r.bottom>vh-10)window.scrollBy(0,Math.round(r.bottom-(vh-10)))};
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>setTimeout(keepInView,120));
+  if(window.visualViewport)window.visualViewport.addEventListener('scroll',()=>setTimeout(keepInView,60));
   if(custEl)custEl.onclick=showCustom;
   const clearSel=()=>{chipEls.forEach(c=>c.classList.remove('sel'))};
   const setSel=(h,a)=>{chipEls.forEach(c=>c.classList.toggle('sel',+c.dataset.h===h&&+c.dataset.a===a));if(pickEl)pickEl.textContent='توقعك: '+M.home_team+' '+h+' · '+M.away_team+' '+a;};
