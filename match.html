@@ -127,9 +127,9 @@ const shareMatch=async()=>{
   }catch(e){try{await navigator.clipboard.writeText(url);msg('اتنسخ اللينك، ابعته لأصحابك')}catch(x){msg(url)}}
 };
 const doneAnon=(h,a)=>{
-  main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
+  main.innerHTML=`<div class="card" style="text-align:center"><div class="ok"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" style="display:inline-block"><circle cx="23" cy="23" r="21" fill="#22a34a"/><path d="M13.5 24.5 L20 31 L33 16.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">توقعك محفوظ على الموبايل ده وهيتحسب مع نتيجة الماتش. التوقع بيتقفل أول ما الماتش يبدأ.</div>
-  <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
+  <button class="big s" id="bSh">ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bUp">سجّل عشان تتوقع الماتشات الجاية وتشوف ترتيبك</button>
   <div class="note"><a class="l" id="bIn" style="font-weight:400;font-size:13px">عندك حساب على بيتو؟ دخول</a></div>
   <button class="big s" id="bCh">غيّر توقعي</button>
@@ -141,9 +141,9 @@ const doneAnon=(h,a)=>{
   document.getElementById('bCh').onclick=()=>{again(h,a)};
 };
 const doneAuth=(h,a)=>{
-  main.innerHTML=`<div class="card" style="text-align:center"><div class="ok">✅</div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
+  main.innerHTML=`<div class="card" style="text-align:center"><div class="ok"><svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" style="display:inline-block"><circle cx="23" cy="23" r="21" fill="#22a34a"/><path d="M13.5 24.5 L20 31 L33 16.5" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>توقعك اتسجل: ${esc(M.home_team)} ${h} - ${a} ${esc(M.away_team)}</h2>
   <div class="mut" style="font-size:13px;margin-top:8px">التوقع بيتقفل أول ما الماتش يبدأ. بعد الماتش هتشوف نقطك ومكانك في الترتيب.</div>
-  <button class="big s" id="bSh">📤 ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
+  <button class="big s" id="bSh">ابعت اللينك لصاحبك</button><div class="note mut" id="shm" style="font-size:12px"></div>
   <button class="big" id="bRank">شوف ترتيب المشجعين</button>
   <button class="big s" id="bCh">غيّر توقعي</button>
   <button class="big s" id="bApp">افتح بيتو</button></div>`;
